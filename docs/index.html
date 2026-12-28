@@ -42,6 +42,11 @@ table{width:100%;border-collapse:collapse}th,td{padding:11px 0;border-top:1px so
 .op{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}.op b{font-weight:800}.op span:nth-child(even){text-align:right}
 h3{font-size:16px;font-weight:800;margin:22px 0 8px}#robo h3:first-child{margin-top:0}
 </style>
+<style>
+#pesq table{font-size:15px}#pesq td,#pesq th{padding:10px 0 10px 8px}#pesq td:first-child,#pesq th:first-child{padding-left:0}#pesq tr.ok td:first-child{font-weight:800}#pesq .tag{display:inline-block;background:var(--slab);color:var(--on);border-radius:4px;padding:0 7px;font-size:13px;font-weight:800}#pesq p{margin-top:12px}
+</style>
+<section id="comp-sec" hidden><h2>Competição ao vivo</h2><table><thead><tr><th>Candle</th><th>Resultado</th><th>Oper.</th><th>Sorteios</th></tr></thead><tbody id="vivo"></tbody></table><p class="mut" id="vivo-nota" style="margin-top:12px"></p></section>
+<section id="pesq"><h2>Pesquisador</h2><div id="pesq-corpo"><p>Testando a mesma regra em seis tempos de candle. O resultado aparece aqui quando terminar.</p></div></section>
 <section><div class="cab"><h2>Operações</h2><span class="seg"><button id="r-tendencia" aria-pressed="true">Tendência</button><button id="r-acaso" aria-pressed="false">Acaso</button></span></div><div id="robo"></div></section>
 <section><h2>Demo da OKX</h2><div id="demo"></div></section>
 <section class="mut" id="rod" style="padding-bottom:48px"></section>
@@ -66,6 +71,13 @@ function ops(){const r=D[robo],l=(t,a,b)=>`<div class="op"><b>${t}</b><span>${a}
  $('robo').innerHTML=(r.proximas.length?`<h3>Entra agora</h3>`+r.proximas.map(o=>l(`${E(o.moeda)} ${lado(o.lado)}`,U(o.posicao),`<span class="mut">stop em ${px(o.stop)}</span>`)).join(''):'')
  +`<h3>Abertas (${r.abertas.length})</h3>`+(r.abertas.map(o=>l(`${E(o.moeda)} ${lado(o.lado)}`,V(o.resultado),`<span class="mut">${px(o.entrada)} → ${px(o.agora)}, stop ${px(o.stop)}</span><span class="mut">${U(o.posicao)}</span>`)).join('')||'<p class="mut">Nenhuma posição aberta.</p>')
  +`<h3>Últimas fechadas</h3>`+(r.ultimas.slice(0,12).map(o=>l(`${E(o.moeda)} ${lado(o.lado)}`,V(o.resultado),`<span class="mut">${dia(o.abriu)} a ${dia(o.fechou)}, saiu por ${E(o.motivo)}</span><span class="mut">custos ${U(o.custos)}</span>`)).join('')||'<p class="mut">Nenhuma operação fechada ainda.</p>')}
+const pct=(x,cap)=>`<span class="${x<0?'neg':''}">${x>0?'+':x<0?'−':''}${N(Math.abs(x)/cap*100,1)}%</span>`;
+function competicao(){const l=D.competidores||[],q=D.sorte;$('comp-sec').hidden=!l.length||D.tipo==='passado';if(!l.length)return;
+ const t=D.tendencia,lin=[{nome:'4 horas (atual)',resultado:t.resultado,operacoes:t.operacoes,sorte:q,parado:t.parado},...l];
+ $('vivo').innerHTML=lin.map(x=>x.erro?`<tr><td>${E(x.nome)}</td><td colspan="3" class="mut">sem dados nesta rodada</td></tr>`:`<tr><td>${E(x.nome)}${x.parado?' (parou)':''}</td><td>${V(x.resultado)}</td><td>${x.operacoes}</td><td>${P(x.sorte.vence)}</td></tr>`).join('');
+ $('vivo-nota').textContent='Cada tempo tem seus próprios US$ 2.500 fictícios e as mesmas travas. Entraram em '+dia(l[0].inicio)+'.'}
+function pesquisa(d){const p=(l,k)=>{const x=l[k];return `<td>${pct(x.tendencia.resultado,d.capital)}${x.tendencia.parado?'<br><span class="mut">parou</span>':''}</td>`};
+ $('pesq-corpo').innerHTML=`<table><thead><tr><th>Candle</th><th>2022 a 2024</th><th>2025</th><th>Custos</th></tr></thead><tbody>${d.linhas.map(l=>`<tr class="${l.aprovado?'ok':''}"><td>${E(l.nome)} ${l.aprovado?'<span class="tag">passou</span>':''}</td>${p(l,'estudo')}${p(l,'conferencia')}<td>${N((l.estudo.tendencia.custos+l.conferencia.tendencia.custos)/d.capital*100,0)}%</td></tr>`).join('')}</tbody></table><p class="mut">Resultado e custos em relação aos US$ 2.500 de cada período. Para passar: lucro nos dois períodos, sem acionar a trava de 20% e vencendo mais da metade dos sorteios em ambos. “Parou” é a trava de 20%. Testar seis tempos aumenta a chance de um parecer bom por sorte, por isso 2025 ficou fora da escolha e 2026 segue guardado.</p>`}
 function tela(){const t=D.tendencia,a=D.acaso,dif=t.valor-a.valor,vivo=D.tipo!=='passado',fim=D.curva.at(-1)?.[0]??D.inicio,dias=Math.max(0,Math.floor(((vivo?D.atualizado:fim)-D.inicio)/864e5)),q=D.sorte;
  const velho=(Date.now()-D.atualizado)/36e5;
  $('aviso').textContent=D.tipo==='teste'?'Exemplo com preços inventados. Nada aqui aconteceu no mercado.':vivo&&velho>9?`Sem atualização há ${Math.round(velho)} horas. Confira a aba Actions no GitHub.`:'';
@@ -78,11 +90,12 @@ function tela(){const t=D.tendencia,a=D.acaso,dif=t.valor-a.valor,vivo=D.tipo!==
  $('crit').innerHTML=[[vivo?`Rodar ${D.meta_dias} dias`:'Período completo',vivo?dias>=D.meta_dias:true,vivo?`${dias} de ${D.meta_dias}`:`${dias} dias`],['Terminar com lucro depois dos custos',t.resultado>0,U(t.resultado,1)],['Ganhar do Acaso',dif>0,U(dif,1)],['Vencer 95% dos sorteios',q.vence>=.95,P(q.vence)],['Não cair mais de 20%',t.maior_queda<D.regras.trava_total,P(t.maior_queda,1)]].map(([n,ok,v])=>`<li><span>${ok?'✓':'○'} ${n}</span><b>${v}</b></li>`).join('');
  const m=D.demo;$('demo').innerHTML=!vivo?'<p>Não se aplica ao teste no passado.</p>':!m?.ligada?'<p>Desligada. Enquanto isso, a conta fantasma roda só com preços públicos.</p>':`<p><b>${m.parada?'Parada: posições da demo fechadas.':m.relato.some(x=>x.startsWith('Chave aceita'))?'Ligada, com saldo fictício da OKX.':'Com problema: veja o motivo abaixo.'}</b></p>`+(m.relato.map(x=>`<p class="mut">${E(x)}</p>`).join('')||'<p class="mut">Nada a fazer na última rodada.</p>');
  $('rod').innerHTML=`<p>Atualizado em ${hora(D.atualizado)}. Moedas: ${E(D.moedas.join(', '))}.</p>`+D.avisos.map(x=>`<p>${E(x)}</p>`).join('')+'<p>Simulação para estudo. Resultado passado não garante resultado futuro.</p>';
- graf();ops()}
+ graf();ops();competicao()}
 const pega=async n=>{const r=await fetch(n+'.json?'+Date.now());if(!r.ok)throw r.status;return r.json()};
 async function carrega(){try{D=await pega(fonte);tela()}catch(e){if(!D){$('manchete').textContent='Ainda sem dados';$('sub').textContent='O painel começa a mostrar números depois da primeira rodada do robô.'}}}
 const troca=(ids,at,f)=>ids.forEach(i=>$(i).onclick=()=>{ids.forEach(j=>$(j).setAttribute('aria-pressed',j===i));f(i.split('-')[1])});
 troca(['r-tendencia','r-acaso'],0,x=>{robo=x;if(D)ops()});troca(['f-dados','f-passado'],0,x=>{fonte=x;carrega()});
 const ro=new ResizeObserver(graf);ro.observe($('g'));carrega();setInterval(carrega,3e5);
+pega('pesquisa').then(pesquisa).catch(()=>{});
 pega('passado').then(()=>$('fonte').hidden=false).catch(()=>{});
 }</script></body></html>

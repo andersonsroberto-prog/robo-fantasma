@@ -64,6 +64,12 @@ def avaliar(series, minutos, de, ate):
     return out
 
 
+def aprovado(linha):
+    """Regra escrita antes de ver os resultados: vale nos dois períodos, ou não vale."""
+    return all(linha[p]["tendencia"]["resultado"] > 0 and not linha[p]["tendencia"]["parado"]
+               and (linha[p]["sorte"]["vence"] or 0) > .5 for p, _, _ in PERIODOS)
+
+
 def principal():
     t0 = time.time()
     de, ate = ms("2021-06-01"), ms(PERIODOS[-1][2])
@@ -82,6 +88,7 @@ def principal():
             t, s = linha[p]["tendencia"], linha[p]["sorte"]
             print(f"{nome:8} {p:12} resultado {t['resultado']:9.2f} | ops {t['operacoes']:5} | custos {t['custos']:8.2f} | queda {t['maior_queda']:.1%}"
                   f" | parou {t['parado']} | sorteios {s['vence']} em {s['sinais']} | recusou por taxa {linha[p]['recusou_taxa']}", flush=True)
+        linha["aprovado"] = aprovado(linha)
         linhas.append(linha)
     with open(os.path.join(AQUI, "docs", "pesquisa.json"), "w", encoding="utf-8") as f:
         json.dump(dict(feito=int(time.time() * 1000), capital=Config().capital, linhas=linhas), f, ensure_ascii=False)

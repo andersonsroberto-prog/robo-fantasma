@@ -45,6 +45,19 @@ def test_ao_vivo_igual_ao_calculo_direto():
     assert x["tendencia"].curva[:len(y["tendencia"].curva)] == y["tendencia"].curva
 
 
+def test_competidor_tem_as_mesmas_regras():
+    """4 horas como competidor tem de dar o mesmo que o robô principal."""
+    f = Falsa(); ini = f.s["BTC"][400][0]
+    velho, rodada.lista_competidores = rodada.lista_competidores, lambda: [dict(minutos=240, inicio=ini)]
+    try:
+        c = rodada.competir(f.ler)[0]
+    finally:
+        rodada.lista_competidores = velho
+    s, fin, _ = rodada.coletar(ini, None, f.ler)
+    x = rodar(s, rodada.C, ini, fin)
+    assert c["resultado"] == rodada.resumo(x["tendencia"])["resultado"] and c["sorte"] == x["sorte"]
+
+
 def test_moeda_fora_do_ar_interrompe():
     f = Falsa(); f.falha = "SOL"
     try:

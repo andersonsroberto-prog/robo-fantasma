@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import time
+from dataclasses import replace
 
 import okx
 from demo_okx import Demo, sincronizar, sincronizar_spot, verificar
@@ -17,28 +18,31 @@ from motor import DIA, H4, Config, Conta, resumo, rodar
 AQUI = os.path.dirname(os.path.abspath(__file__))
 C = Config()
 META_DIAS = 90
+NOMES = {15: "15 min", 30: "30 min", 60: "1 hora", 120: "2 horas", 240: "4 horas", 1440: "1 dia"}
+BARRAS = {15: "15m", 30: "30m", 60: "1H", 120: "2H", 240: "4H", 1440: "1Dutc"}    # 1Dutc: dia que vira à meia-noite UTC
 
 
 def ms(dia):
     return int(datetime.datetime.fromisoformat(dia).replace(tzinfo=datetime.timezone.utc).timestamp() * 1000)
 
 
-def coletar(desde, ate=None, ler=okx.ler):
+def coletar(desde, ate=None, ler=okx.ler, minutos=240):
+    passo = minutos * 60 * 1000
     series, financ, avisos = {}, {}, []
     for m in okx.MOEDAS:
         try:
-            s = okx.candles(m, desde - (C.media + 10) * H4, ate, ler)
+            s = okx.candles(m, desde - (C.media + 10) * passo, ate, ler, BARRAS[minutos])
             if len(s) <= C.media:
                 raise RuntimeError("histórico curto")
-            if okx.buracos(s):
-                avisos.append(f"{m}: {okx.buracos(s)} falha(s) na sequência de candles")
+            if okx.buracos(s, passo):
+                avisos.append(f"{m}: {okx.buracos(s, passo)} falha(s) na sequência de candles")
             series[m] = s
         except Exception as e:
             avisos.append(f"{m} ficou fora desta rodada: {e}")
             continue
         if not ate:
             try:
-                financ[m] = okx.financiamento(m, desde, ler)
+                financ[m] = okx.financiamento(m, desde, ler, passo)
             except Exception as e:
                 avisos.append(f"{m} sem taxa de financiamento: {e}")
     if not ate and avisos and len(series) < len(okx.MOEDAS):
@@ -59,6 +63,40 @@ def proximas(conta, series):
     for m, (lado, dist) in sorted(t.pend.items()):
         t.abrir(m, lado, preco[m], dist, ts, valor)
     return {m: p for m, p in t.pos.items() if m not in antes}
+
+
+def competir(ler=okx.ler):
+    """Roda, na conta fantasma, os outros tempos de candle aprovados pelo Pesquisador.
+
+    Cada um começa no dia em que entrou em competidores.json e usa as mesmas regras.
+    Como tudo é recalculado candle a candle, rodar de 4 em 4 horas dá o mesmo
+    resultado que rodar a cada candle.
+    """
+    out = []
+    for e in lista_competidores():
+        minutos, inicio = e["minutos"], e["inicio"]
+        try:
+            series, financ, _ = coletar(inicio, None, ler, minutos)
+            x = rodar(series, replace(C, por_dia=1440 // minutos), inicio, financ)
+            t, a = resumo(x["tendencia"]), resumo(x["acaso"])
+            out.append(dict(nome=NOMES[minutos], minutos=minutos, inicio=inicio, resultado=t["resultado"], acaso=a["resultado"],
+                            operacoes=t["operacoes"], maior_queda=t["maior_queda"], custos=t["custos"], parado=t["parado"],
+                            abertas=len(x["tendencia"].pos), sorte=x["sorte"]))
+        except Exception as erro:
+            out.append(dict(nome=NOMES[minutos], minutos=minutos, inicio=inicio, erro=str(erro)))
+    return out
+
+
+def lista_competidores():
+    arq = os.path.join(AQUI, "competidores.json")
+    return json.load(open(arq)) if os.path.exists(arq) else []
+
+
+def anterior():
+    try:
+        return json.load(open(os.path.join(AQUI, "docs", "dados.json"), encoding="utf-8"))
+    except Exception:
+        return {}
 
 
 def pacote(x, series, inicio, tipo, avisos, agora=None):
@@ -111,17 +149,22 @@ def principal(arg):
     series, financ, avisos = coletar(inicio)
     x = rodar(series, C, inicio, financ)
     d = pacote(x, series, inicio, "aovivo", avisos)
+    d["competidores"] = competir()
     demo = Demo.do_ambiente()
+    janela = max(s[-1][0] for s in series.values())
+    ja = (anterior().get("demo") or {}).get("compradas") or {}
+    compradas = {m: j for m, j in ja.items() if j == janela}      # já comprou neste candle: não recompra se o stop bater
     parar = os.path.exists(os.path.join(AQUI, "PARAR"))
     if demo:
         t = x["tendencia"]
-        novas = proximas(t, series) if t.pend else {}
+        novas = {m: n for m, n in (proximas(t, series) if t.pend else {}).items() if m not in compradas}
         try:
             tipo, pares, rel = verificar(demo)
             rel += sincronizar_spot(demo, pares, t.pos, novas, parar) if tipo == "spot" else sincronizar(demo, t.pos, novas, parar)
         except Exception as e:
             rel = [f"ERRO na demo: {e}"]
-        d["demo"] = dict(ligada=True, parada=parar, relato=rel)
+        compradas.update({m: janela for m in novas if f"comprou {m}" in rel})
+        d["demo"] = dict(ligada=True, parada=parar, relato=rel, compradas=compradas)
         print("\n".join(rel) or "demo: nada a fazer")
     else:
         d["demo"] = dict(ligada=False, parada=parar, relato=[])

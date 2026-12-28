@@ -51,7 +51,7 @@ def candles(moeda, desde, ate=None, ler=ler, bar="4H", pausa=0.12):
     return [achados[t] for t in sorted(achados)]
 
 
-def financiamento(moeda, desde, ler=ler):
+def financiamento(moeda, desde, ler=ler, passo=H4):
     """{horário do candle: soma das taxas de financiamento cobradas nele}. A OKX guarda cerca de 3 meses."""
     out, cursor = {}, None
     while True:
@@ -62,7 +62,7 @@ def financiamento(moeda, desde, ler=ler):
         for x in lote:
             t = int(x["fundingTime"])
             if t >= desde:
-                k = t - t % H4
+                k = t - t % passo
                 out[k] = out.get(k, 0.0) + float(x.get("realizedRate") or x["fundingRate"])
         if not lote or min(int(x["fundingTime"]) for x in lote) <= desde:
             return out
@@ -73,5 +73,5 @@ def financiamento(moeda, desde, ler=ler):
         time.sleep(0.12)
 
 
-def buracos(serie):
-    return sum(b[0] - a[0] != H4 for a, b in zip(serie, serie[1:]))
+def buracos(serie, passo=H4):
+    return sum(b[0] - a[0] != passo for a, b in zip(serie, serie[1:]))

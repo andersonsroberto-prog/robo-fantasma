@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:                                  # roda também quando o código muda
     branches: [main]
-    paths-ignore: ["docs/**", "inicio.txt", "README.md"]
+    paths-ignore: ["docs/**", "inicio.txt", "README.md", "pesquisa.py", "testes/**"]
 permissions:
   contents: write
 concurrency: robo
