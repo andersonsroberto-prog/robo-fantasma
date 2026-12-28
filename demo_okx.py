@@ -1,5 +1,8 @@
 """Copia as posições do robô Tendência para a conta DEMO da OKX.
 
+Se a conta tiver perpétuos liberados, copia compras e vendas. Se tiver só Spot, copia
+apenas as compras: vender a descoberto não existe em Spot, e fica na conta fantasma.
+
 Este arquivo só fala com a demo: o cabeçalho x-simulated-trading vai fixo em todo
 pedido, e não existe opção para tirar. Uma chave de conta real é recusada pela OKX
 quando chega com esse cabeçalho.
@@ -11,6 +14,7 @@ import hmac
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 
@@ -26,7 +30,8 @@ EXPLICA = {
     "50111": "a API key está errada. Confira OKX_DEMO_KEY.",
     "50113": "a Secret key está errada. Confira OKX_DEMO_SECRET.",
     "50119": "a OKX não encontrou essa API key. Confira OKX_DEMO_KEY.",
-    "50120": "a chave não tem permissão de Trade."}
+    "50120": "a chave não tem permissão de Trade.",
+    "50124": "esse mercado não está liberado para a chave."}
 
 
 class Recusa(RuntimeError):
@@ -86,6 +91,12 @@ def arredonda(x, passo):
     return int(x / passo + 1e-9) * passo
 
 
+def no_passo(preco, inst):
+    """Preço arredondado para o passo mínimo que a OKX aceita nesse par."""
+    t = float(inst.get("tickSz") or 0)
+    return texto(round(preco / t) * t if t else preco)
+
+
 def verificar(d):
     """Diz se a chave funciona, em que modo a conta está e quais moedas do robô ela pode operar."""
     for base in [d.base] + [b for b in BASES if b != d.base]:
@@ -98,17 +109,23 @@ def verificar(d):
             if e.codigo != "50119" or base == BASES[-1]:   # 50119 também aparece quando o endereço é de outra região
                 raise RuntimeError(str(e).split(": ", 1)[1] + "".join(f" {x}." for x in d.formato())) from None
     nomes = {"1": "Spot", "2": "Futures", "3": "Multi-currency margin", "4": "Portfolio margin"}
-    rel = [f"Chave aceita. Modo da conta demo: {nomes.get(modo, modo)}."]
-    if modo == "1":
-        rel.append("Falta mudar o modo da conta demo para Futures: em Spot não dá para operar perpétuos.")
-    try:
-        tem = {i["instId"] for i in d.pedir("GET", "/api/v5/account/instruments?instType=SWAP")}
-        fora = [m for m in MOEDAS if contrato(m) not in tem]
-        rel.append(f"Perpétuos liberados: {len(MOEDAS) - len(fora)} de {len(MOEDAS)} moedas do robô."
-                   + (f" Sem acesso a {', '.join(fora)}." if fora else ""))
-    except Exception as e:
-        rel.append(f"ERRO ao listar os perpétuos: {e}")
-    return rel
+    perp = [] if modo == "1" else d.pedir("GET", "/api/v5/account/instruments?instType=SWAP")
+    perp = {i["instId"] for i in perp} & {contrato(m) for m in MOEDAS}
+    if perp:
+        return "perpetuos", {}, [f"Chave aceita. Modo {nomes.get(modo, modo)}, com perpétuos de {len(perp)} das {len(MOEDAS)} moedas."]
+    tem = {i["instId"]: i for i in d.pedir("GET", "/api/v5/account/instruments?instType=SPOT") if i.get("state", "live") == "live"}
+    saldo = {x["ccy"]: float(x.get("availBal") or 0) for x in d.pedir("GET", "/api/v5/account/balance")[0]["details"]}
+    pares = {}
+    for m in MOEDAS:
+        op = [q for q in ("USDT", "USDC", "USD") if f"{m}-{q}" in tem]
+        if op:
+            q = max(op, key=lambda q: saldo.get(q, 0))
+            pares[m] = tem[f"{m}-{q}"]
+    fora = [m for m in MOEDAS if m not in pares]
+    dinheiro = ", ".join(f"{saldo[q]:,.0f} {q}".replace(",", ".") for q in ("USDT", "USDC", "USD") if saldo.get(q, 0) >= 1) or "nenhum dólar"
+    return "spot", pares, [
+        "Chave aceita. Conta em Spot: a demo copia só as compras, e as vendas ficam na conta fantasma.",
+        f"Moedas liberadas: {len(pares)} de {len(MOEDAS)}." + (f" Fora: {', '.join(fora)}." if fora else "") + f" Saldo fictício: {dinheiro}."]
 
 
 def sincronizar(d, alvo, novas, parar=False):
@@ -142,7 +159,7 @@ def sincronizar(d, alvo, novas, parar=False):
     for inst, p in abertas.items():                  # leva o stop móvel para a corretora
         def mover(inst=inst, p=p):
             velhos = d.pedir("GET", f"/api/v5/trade/orders-algo-pending?ordType=conditional&instId={inst}")
-            stop = texto(quer[inst]["stop"])
+            stop = no_passo(quer[inst]["stop"], d.pedir("GET", f"/api/v5/public/instruments?instType=SWAP&instId={inst}")[0])
             if any(abs(float(a.get("slTriggerPx") or 0) / float(stop) - 1) < 1e-4 for a in velhos):
                 return
             d.pedir("POST", "/api/v5/trade/order-algo", dict(      # primeiro o novo, depois cancela o antigo
@@ -165,6 +182,131 @@ def sincronizar(d, alvo, novas, parar=False):
             d.pedir("POST", "/api/v5/account/set-leverage", dict(instId=inst, lever="1", mgnMode="isolated", **lado_pos(n["lado"])))
             d.pedir("POST", "/api/v5/trade/order", dict(
                 instId=inst, tdMode="isolated", side="buy" if n["lado"] == 1 else "sell", ordType="market", sz=texto(tam),
-                attachAlgoOrds=[dict(slTriggerPx=texto(n["stop"]), slOrdPx="-1")], **lado_pos(n["lado"])))
+                attachAlgoOrds=[dict(slTriggerPx=no_passo(n["stop"], i), slOrdPx="-1")], **lado_pos(n["lado"])))
         tentar(f"abriu {inst}", entrar)
     return rel
+
+
+# ---------- Spot ----------
+# A conta demo já vem com moedas dentro, então o saldo não diz o que é do robô. O registro
+# é a própria ordem de stop: enquanto existe um stop com o nome "robo...", a compra está aberta.
+
+def abertas_spot(d):
+    out = {}
+    for a in d.pedir("GET", "/api/v5/trade/orders-algo-pending?ordType=conditional&instType=SPOT"):
+        if (a.get("algoClOrdId") or "").startswith("robo"):
+            out.setdefault(a["instId"].split("-")[0], []).append(a)
+    return {m: sorted(v, key=lambda a: a["algoClOrdId"]) for m, v in out.items()}
+
+
+def por_stop(d, m, par, qtd, stop):
+    d.pedir("POST", "/api/v5/trade/order-algo", dict(
+        instId=par["instId"], tdMode="cash", side="sell", ordType="conditional", sz=qtd, slTriggerPx=no_passo(stop, par), slOrdPx="-1",
+        algoClOrdId=f"robo{m}{time.time_ns() // 10 ** 6}"))
+
+
+def tirar_stop(d, lista):
+    d.pedir("POST", "/api/v5/trade/cancel-algos", [dict(instId=a["instId"], algoId=a["algoId"]) for a in lista])
+
+
+def vender_spot(d, inst, qtd):
+    d.pedir("POST", "/api/v5/trade/order", dict(instId=inst, tdMode="cash", side="sell", ordType="market", sz=qtd))
+
+
+def comprar_spot(d, m, par, qtd, stop):
+    """Compra e coloca o stop. Se o stop falhar, desfaz a compra na hora."""
+    inst, lote = par["instId"], float(par["lotSz"])
+    tam = arredonda(qtd, lote)
+    if tam < float(par["minSz"]):
+        raise RuntimeError("compra menor que o mínimo da OKX")
+    o = d.pedir("POST", "/api/v5/trade/order", dict(instId=inst, tdMode="cash", side="buy", ordType="market",
+                                                    sz=texto(tam), tgtCcy="base_ccy"))[0]
+    for _ in range(10):
+        f = d.pedir("GET", f"/api/v5/trade/order?instId={inst}&ordId={o['ordId']}")[0]
+        if f["state"] in ("filled", "canceled", "mmp_canceled"):
+            break
+        time.sleep(0.5)
+    veio = float(f.get("accFillSz") or 0) + (float(f.get("fee") or 0) if f.get("feeCcy") == m else 0)   # a taxa sai da moeda
+    veio = texto(arredonda(veio, lote))
+    if float(veio) <= 0:
+        raise RuntimeError("a compra não foi executada")
+    try:
+        por_stop(d, m, par, veio, stop)
+    except Exception as e:
+        vender_spot(d, inst, veio)
+        raise RuntimeError(f"stop recusado, compra desfeita: {e}") from None
+    return veio
+
+
+def sincronizar_spot(d, pares, alvo, novas, parar=False):
+    rel, abertas = [], abertas_spot(d)
+    alvo = {} if parar else {m: x for m, x in alvo.items() if x["lado"] == 1}
+    novas = {} if parar else novas
+
+    def tentar(nome, f):
+        try:
+            f()
+            rel.append(nome)
+        except Exception as e:
+            rel.append(f"ERRO {nome}: {e}")
+
+    for m, lista in abertas.items():
+        atual, velhos = lista[-1], lista[:-1]
+        if m not in alvo:
+            if m in novas and novas[m]["lado"] == 1:     # comprada nesta mesma janela de 4h: já está certa
+                continue
+            tentar(f"vendeu {m}", lambda: (tirar_stop(d, lista), vender_spot(d, atual["instId"], atual["sz"])))
+            continue
+
+        def mover():
+            par = pares.get(m) or dict(instId=atual["instId"])
+            if float(atual["slTriggerPx"]) != float(no_passo(alvo[m]["stop"], par)):
+                por_stop(d, m, par, atual["sz"], alvo[m]["stop"])
+                tirar_stop(d, lista)
+                rel.append(f"moveu o stop de {m} para {no_passo(alvo[m]['stop'], par)}")
+            elif velhos:
+                tirar_stop(d, velhos)
+        try:
+            mover()
+        except Exception as e:
+            rel.append(f"ERRO stop {m}: {e}")
+
+    for m, n in novas.items():
+        if n["lado"] == -1:
+            rel.append(f"{m}: venda, só na conta fantasma")
+        elif m not in pares:
+            rel.append(f"{m}: moeda não liberada na demo")
+        elif m not in abertas:
+            tentar(f"comprou {m}", lambda: comprar_spot(d, m, pares[m], n["qtd"], n["stop"]))
+    return rel
+
+
+def ensaio(d):
+    """Compra uns US$ 20 fictícios de bitcoin, coloca, confere, move e tira o stop, e vende."""
+    tipo, pares, rel = verificar(d)
+    print("\n".join(rel))
+    if tipo != "spot":
+        return print("Ensaio disponível só para Spot.")
+    inst = pares["BTC"]["instId"]
+    preco = float(d.pedir("GET", f"/api/v5/market/ticker?instId={inst}")[0]["last"])
+    if "BTC" in abertas_spot(d):
+        return print("Já existe uma compra de BTC do robô: ensaio cancelado para não mexer nela.")
+    print("comprou", comprar_spot(d, "BTC", pares["BTC"], 20 / preco, round(preco * .9, 1)), inst, "a cerca de", preco)
+    for nome, stop in (("stop colocado", None), ("stop movido", round(preco * .95, 1))):
+        if stop:
+            print(sincronizar_spot(d, pares, {**{m: dict(lado=1, stop=float(v[-1]["slTriggerPx"])) for m, v in abertas_spot(d).items()},
+                                              "BTC": dict(lado=1, stop=stop)}, {}))
+        time.sleep(1)
+        a = abertas_spot(d)["BTC"]
+        assert len(a) == 1, f"esperava 1 stop, achei {len(a)}"
+        print(nome, "em", a[0]["slTriggerPx"])
+    a = abertas_spot(d)["BTC"]
+    tirar_stop(d, a)
+    vender_spot(d, inst, a[0]["sz"])
+    time.sleep(1)
+    assert "BTC" not in abertas_spot(d)
+    print("vendeu tudo. ENSAIO COMPLETO")
+
+
+if __name__ == "__main__":
+    ensaio(Demo.do_ambiente())

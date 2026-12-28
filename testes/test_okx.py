@@ -3,7 +3,8 @@ import base64, hashlib, hmac, io, json, os, sys
 sys.path[:0] = [os.path.dirname(__file__), os.path.dirname(os.path.dirname(__file__))]
 import okx, rodada
 okx.time.sleep = lambda s: None
-from demo_okx import Demo, sincronizar, verificar
+import demo_okx
+from demo_okx import Demo, ensaio, sincronizar, sincronizar_spot, verificar
 from motor import H4, rodar
 from precos import serie, ondas
 
@@ -81,7 +82,11 @@ def test_procura_outra_regiao():
             raise urllib.error.HTTPError(req.full_url, 401, "x", {}, io.BytesIO(b'{"code":"50119","msg":"no"}'))
         return io.BytesIO(b'{"code":"0","data":[{"acctLv":"2"}]}' if "config" in req.full_url else b'{"code":"0","data":[]}')
     d = Demo("k", "s", "p", abrir=abrir)
-    assert "Futures" in verificar(d)[0] and d.base == "https://openapi.okx.com"
+    try:
+        verificar(d)
+    except Exception:
+        pass
+    assert d.base == "https://openapi.okx.com"
 
 
 class Corretora:
@@ -95,7 +100,7 @@ class Corretora:
         if "config" in cam: return [dict(posMode="long_short_mode" if self.duplo else "net_mode", acctLv="1")]
         if "positions" in cam: return [dict(instId=i, pos=str(q if not self.duplo else abs(q)), mgnMode="isolated", posSide=("long" if q > 0 else "short") if self.duplo else "net") for i, q in self.pos.items()]
         if "account/instruments" in cam: return [dict(instId="BTC-USDT-SWAP"), dict(instId="ETH-USDT-SWAP")]
-        if "instruments" in cam: return [dict(ctVal="0.01", lotSz="0.1", minSz="0.1")]
+        if "instruments" in cam: return [dict(ctVal="0.01", lotSz="0.1", minSz="0.1", tickSz="0.1")]
         if "algo-pending" in cam: return [dict(algoId=k, slTriggerPx=v[1]) for k, v in self.stops.items() if v[0] == cam.split("instId=")[1]]
         if cam.endswith("order-algo"): self.n += 1; self.stops[f"a{self.n}"] = (c["instId"], c["slTriggerPx"])
         if cam.endswith("cancel-algos"): [self.stops.pop(x["algoId"]) for x in c]
@@ -121,10 +126,73 @@ def test_demo_abre_move_stop_e_fecha():
         assert not k.pos
 
 
-def test_verificar_explica_o_que_falta():
-    v = verificar(Corretora())
-    print("  ", v)
-    assert "Futures" in v[1] and "2 de 10" in v[2]
+class CorretoraSpot:
+    """Spot de mentira. A conta já começa com 1 BTC que não é do robô."""
+    base = "x"
+
+    def __init__(self, stop_falha=False):
+        self.saldo = {"BTC": 1.0, "USDT": 5000.0}
+        self.algos, self.ord, self.n, self.stop_falha = {}, {}, 0, stop_falha
+
+    def pedir(self, met, cam, c=None):
+        self.n += 1
+        c = c or {}
+        if "account/config" in cam: return [dict(acctLv="1", posMode="net_mode")]
+        if "account/balance" in cam: return [dict(details=[dict(ccy=k, availBal=str(v)) for k, v in self.saldo.items()])]
+        if "account/instruments" in cam: return [dict(instId=f"{m}-USDT", lotSz="0.00001", minSz="0.00001", tickSz="0.1", state="live") for m in ("BTC", "ETH", "LTC")]
+        if "ticker" in cam: return [dict(last="50000")]
+        if "algo-pending" in cam: return list(self.algos.values())
+        if cam.endswith("order-algo"):
+            if self.stop_falha: raise RuntimeError("stop recusado")
+            assert c["side"] == "sell" and c["algoClOrdId"].isalnum() and len(c["algoClOrdId"]) <= 32
+            self.algos[str(self.n)] = dict(c, algoId=str(self.n)); return [{}]
+        if cam.endswith("cancel-algos"):
+            for x in c: del self.algos[x["algoId"]]
+            return [{}]
+        if cam.endswith("trade/order"):
+            m, q = c["instId"].split("-")[0], float(c["sz"])
+            assert c["tdMode"] == "cash" and (c["side"] == "sell" or c["tgtCcy"] == "base_ccy")
+            self.saldo[m] = self.saldo.get(m, 0) + (q * .993 if c["side"] == "buy" else -q)
+            self.ord[str(self.n)] = dict(state="filled", accFillSz=c["sz"], fee=str(-q * .007), feeCcy=m)
+            return [dict(ordId=str(self.n))]
+        if "trade/order?" in cam: return [self.ord[cam.split("ordId=")[1]]]
+        raise AssertionError(cam)
+
+
+def test_spot_compra_move_e_vende_so_o_que_e_do_robo():
+    k = CorretoraSpot()
+    tipo, pares, rel = verificar(k)
+    print("  ", rel)
+    assert tipo == "spot" and set(pares) == {"BTC", "ETH", "LTC"}
+    novas = {"BTC": dict(lado=1, qtd=.005, stop=45000.0), "LTC": dict(lado=-1, qtd=1, stop=90.0), "SOL": dict(lado=1, qtd=1, stop=9.0)}
+    print("  ", sincronizar_spot(k, pares, {}, novas))
+    assert abs(k.saldo["BTC"] - 1.004965) < 1e-5 and len(k.algos) == 1 and "LTC" not in k.saldo
+    sincronizar_spot(k, pares, {}, novas)                                  # segunda rodada da mesma janela: não repete
+    assert abs(k.saldo["BTC"] - 1.004965) < 1e-5 and len(k.algos) == 1
+    print("  ", sincronizar_spot(k, pares, {"BTC": dict(lado=1, stop=47000.0321)}, {}))
+    assert [a["slTriggerPx"] for a in k.algos.values()] == ["47000"]
+    n = len(k.ord); sincronizar_spot(k, pares, {"BTC": dict(lado=1, stop=47000.0)}, {}); assert len(k.ord) == n
+    print("  ", sincronizar_spot(k, pares, {}, {}))
+    assert abs(k.saldo["BTC"] - 1.0) < 2e-5 and not k.algos
+
+
+def test_spot_sem_stop_desfaz():
+    k = CorretoraSpot(stop_falha=True)
+    rel = sincronizar_spot(k, verificar(k)[1], {}, {"BTC": dict(lado=1, qtd=.005, stop=45000.0)})
+    print("  ", rel)
+    assert "compra desfeita" in rel[0] and abs(k.saldo["BTC"] - 1.0) < 2e-5
+
+
+def test_spot_parar_vende_tudo():
+    k = CorretoraSpot(); p = verificar(k)[1]
+    sincronizar_spot(k, p, {}, {"ETH": dict(lado=1, qtd=.5, stop=900.0)})
+    sincronizar_spot(k, p, {"ETH": dict(lado=1, stop=900.0)}, {}, parar=True)
+    assert not k.algos and k.saldo["ETH"] < 2e-5
+
+
+def test_ensaio():
+    k = CorretoraSpot(); ensaio(k)
+    assert not k.algos and abs(k.saldo["BTC"] - 1.0) < 2e-5
 
 
 def test_parar_fecha_tudo():

@@ -41,4 +41,5 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 
 - A conta fantasma confere o stop pelos candles de 4 horas. A demo confere na hora.
 - O teste no passado não inclui a taxa de financiamento.
-- A conexão com a demo foi testada contra uma corretora simulada, ainda não contra a OKX de verdade.
+- Se a conta demo só tiver Spot, ela copia apenas as compras. As vendas ficam na conta fantasma.
+- `Ensaio da demo` (Actions, manual) compra e vende uns US$ 20 fictícios de bitcoin para conferir a conexão.

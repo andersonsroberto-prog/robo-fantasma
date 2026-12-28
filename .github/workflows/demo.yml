@@ -1,0 +1,19 @@
+name: Ensaio da demo
+on:
+  workflow_dispatch:
+concurrency: robo
+jobs:
+  ensaio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python testes/test_okx.py
+      - run: python demo_okx.py
+        env:
+          OKX_DEMO_KEY: ${{ secrets.OKX_DEMO_KEY }}
+          OKX_DEMO_SECRET: ${{ secrets.OKX_DEMO_SECRET }}
+          OKX_DEMO_PASSPHRASE: ${{ secrets.OKX_DEMO_PASSPHRASE }}
+          OKX_BASE: ${{ vars.OKX_BASE }}
