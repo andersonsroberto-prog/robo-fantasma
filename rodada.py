@@ -124,6 +124,20 @@ def pacote(x, series, inicio, tipo, avisos, agora=None):
     return out
 
 
+def radar(series):
+    """Quanto falta para cada moeda dar sinal de compra ou de venda no próximo candle."""
+    out = []
+    for m, s in series.items():
+        if len(s) < C.media:
+            continue
+        p, janela = s[-1][4], s[-C.canal:]
+        media = sum(v[4] for v in s[-C.media:]) / C.media
+        compra, venda = max(media, *(v[2] for v in janela)), min(media, *(v[3] for v in janela))
+        out.append(dict(moeda=m, preco=p, var24=round(p / s[-1 - C.por_dia][4] - 1, 4), compra=compra, venda=venda,
+                        falta_compra=round(compra / p - 1, 4), falta_venda=round(1 - venda / p, 4)))
+    return out
+
+
 def gravar(nome, d):
     with open(os.path.join(AQUI, "docs", nome), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
@@ -150,6 +164,7 @@ def principal(arg):
     x = rodar(series, C, inicio, financ)
     d = pacote(x, series, inicio, "aovivo", avisos)
     d["competidores"] = competir()
+    d["radar"] = radar(series)
     demo = Demo.do_ambiente()
     janela = max(s[-1][0] for s in series.values())
     ja = (anterior().get("demo") or {}).get("compradas") or {}

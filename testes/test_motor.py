@@ -139,6 +139,19 @@ def test_contas_fecham():
         assert abs(soma - c.caixa) < 1e-6
 
 
+def test_radar_bate_com_o_sinal():
+    """Fechar um fio acima do nível de compra (ou abaixo do de venda) tem de dar o sinal que o radar anunciou."""
+    from rodada import radar, C as R
+    s = {m: v[:900] for m, v in mercado(3).items()}
+    for r in radar(s):
+        v = s[r["moeda"]]
+        for alvo, lado in ((r["compra"], 1), (r["venda"], -1)):
+            f = alvo * (1 + lado * .02)
+            novo = [v[-1][0] + 4 * 3600000, v[-1][4], max(f, v[-1][4]), min(f, v[-1][4]), f]
+            ind = indicadores(v + [novo], R)[-1]
+            assert sinal(novo, {**ind, "var24": 0}, R) == lado
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):
