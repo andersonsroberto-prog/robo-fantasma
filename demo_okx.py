@@ -287,7 +287,12 @@ def ensaio(d):
     print("\n".join(rel))
     if tipo != "spot":
         return print("Ensaio disponível só para Spot.")
+    for i in d.pedir("GET", "/api/v5/account/instruments?instType=SPOT"):
+        if i["instId"].split("-")[0] in ("BTC", "DOGE"):
+            print("par", i["instId"], i.get("state"), "moedas de pagamento:", i.get("tradeQuoteCcyList"), "passo", i["tickSz"], "lote", i["lotSz"])
+    print("saldos", {x["ccy"]: (x.get("availBal"), x.get("cashBal")) for x in d.pedir("GET", "/api/v5/account/balance")[0]["details"]})
     inst = pares["BTC"]["instId"]
+    print("par escolhido", inst)
     preco = float(d.pedir("GET", f"/api/v5/market/ticker?instId={inst}")[0]["last"])
     if "BTC" in abertas_spot(d):
         return print("Já existe uma compra de BTC do robô: ensaio cancelado para não mexer nela.")
