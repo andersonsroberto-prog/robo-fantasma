@@ -21,11 +21,12 @@ header{display:flex;justify-content:space-between;gap:12px;align-items:center;pa
 button:focus-visible{outline:3px solid var(--slab);outline-offset:-3px}
 #aviso{background:var(--ink);color:var(--bg);font-size:14px;padding:10px max(5vw,16px)}#aviso:empty{display:none}
 #topo{background:var(--slab);color:var(--on)}#topo section{padding-block:28px 18px}#topo h1{font-size:clamp(32px,8vw,48px);margin-bottom:10px}
+#p3d{display:inline-flex;align-items:center;min-height:46px;margin-top:14px;padding:0 18px;border-radius:10px;background:var(--on);color:#fff;font-weight:800;text-decoration:none}
 #g{display:block;width:100%;height:clamp(200px,48vw,320px);margin-top:14px}#g text{font:700 13px Manrope,system-ui,sans-serif;fill:var(--on)}
 </style>
 <div id="aviso" role="status"></div>
 <header><b>Robôs fantasma</b><span class="seg" id="fonte" hidden><button id="f-dados" aria-pressed="true">Ao vivo</button><button id="f-passado" aria-pressed="false">Passado</button></span></header>
-<div id="topo"><section><h1 id="manchete">Carregando…</h1><p id="sub"></p><svg id="g" role="img" aria-label="Valor de cada robô ao longo do tempo"></svg></section></div>
+<div id="topo"><section><h1 id="manchete">Carregando…</h1><p id="sub"></p><a id="p3d" href="predio.html">Entrar no prédio 3D</a><svg id="g" role="img" aria-label="Valor de cada robô ao longo do tempo"></svg></section></div>
 <style>
 table{width:100%;border-collapse:collapse}th,td{padding:11px 0;border-top:1px solid var(--line);text-align:right;font-weight:500}thead th{border:0;font-weight:800}th:first-child,td:first-child{text-align:left}td{font-weight:700}tbody th{color:var(--mut)}
 </style>
