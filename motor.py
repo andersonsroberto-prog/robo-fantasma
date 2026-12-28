@@ -37,6 +37,7 @@ class Config:
     alta_bloqueia_venda: float = 0.30  # subiu mais de 30% em 24h: não vende
     custo_max: float = 0.10          # taxa de ida e volta: no máximo 10% da distância do stop
     acasos: int = 1000               # sorteios usados para medir a sorte
+    por_dia: int = 6                 # candles por dia: 6 no de 4 horas
 
 
 def sorteio(texto):
@@ -64,7 +65,7 @@ def indicadores(velas, c):
         saida.append(dict(
             topo=max(v[2] for v in janela), fundo=min(v[3] for v in janela),
             media=soma_m / c.media, atr=soma_a / c.atr,
-            var24=fech[i] / fech[i - 6] - 1))
+            var24=fech[i] / fech[i - c.por_dia] - 1))
     return saida
 
 
@@ -223,7 +224,7 @@ def rodar(series, c=Config(), inicio=0, financ=None):
             acaso.pend[m] = (1 if sorteio(f"{m}|{ts}") < 0.5 else -1, dist)
             if i + 1 < len(series[m]) and ts >= ocupado.get(m, 0):
                 a, b = (gemeo(series[m], inds[m], i + 1, l, dist, c, financ.get(m, {})) for l in (1, -1))
-                ocupado[m] = ts + DIA                      # no máximo um par por moeda por dia
+                ocupado[m] = ts + 6 * DIA // c.por_dia     # no máximo um par por moeda a cada 6 candles
                 if a is not None and b is not None:
                     pares.append((a, b, lado))
     return dict(tendencia=tend, acaso=acaso, sorte=medir_sorte(pares, c))
