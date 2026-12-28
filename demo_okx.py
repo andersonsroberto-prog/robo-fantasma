@@ -51,7 +51,8 @@ class Demo:
                                         hashlib.sha256).digest()).decode()
         req = urllib.request.Request(self.base + caminho, method=metodo, data=texto.encode() or None, headers={
             "OK-ACCESS-KEY": self.chave, "OK-ACCESS-SIGN": ass, "OK-ACCESS-TIMESTAMP": agora,
-            "OK-ACCESS-PASSPHRASE": self.senha, "Content-Type": "application/json",
+            "OK-ACCESS-PASSPHRASE": self.senha.encode().decode("latin-1"),   # envia acentos em UTF-8
+            "Content-Type": "application/json",
             "User-Agent": "robo-fantasma/1.0", "x-simulated-trading": "1"})
         try:
             r = json.load(self._abrir(req, timeout=20))
