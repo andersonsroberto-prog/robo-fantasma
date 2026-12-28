@@ -1,0 +1,30 @@
+name: Robô
+on:
+  schedule:
+    - cron: "6 0,4,8,12,16,20 * * *"    # logo depois do fechamento de cada candle de 4h (UTC)
+    - cron: "41 0,4,8,12,16,20 * * *"   # segunda chance, se a primeira atrasar ou falhar
+  workflow_dispatch:
+  push:                                  # roda também quando o código muda
+    branches: [main]
+    paths-ignore: ["docs/**", "inicio.txt", "README.md"]
+permissions:
+  contents: write
+concurrency: robo
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python rodada.py
+        env:
+          OKX_DEMO_KEY: ${{ secrets.OKX_DEMO_KEY }}
+          OKX_DEMO_SECRET: ${{ secrets.OKX_DEMO_SECRET }}
+          OKX_DEMO_PASSPHRASE: ${{ secrets.OKX_DEMO_PASSPHRASE }}
+          OKX_BASE: ${{ vars.OKX_BASE }}
+      - run: |
+          git config user.name "robo" && git config user.email "robo@users.noreply.github.com"
+          git add docs inicio.txt && git diff --cached --quiet || git commit -m "Rodada automática"
+          git pull --rebase && git push

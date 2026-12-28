@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Robôs fantasma</title>
+<meta name="claude:search" content="Painel de acompanhamento de dois robôs de cripto em conta fantasma, Tendência e Acaso. Mostra o resultado de cada um em dólares fictícios, um gráfico comparando os dois, as travas de perda, as posições abertas e as últimas operações. Feito para celular, em português, fundo branco com destaque amarelo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Robôs">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f1f3f4);--mut:light-dark(#56616b,#a3adb6);--line:light-dark(#dfe3e6,#2b333a);--slab:#ffd84a;--on:#101418;--bad:light-dark(#b3261e,#ff9d94);--ac:light-dark(#7a8791,#8b98a3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+section,header{padding:26px max(5vw,16px);max-width:900px;margin:auto}
+h1,h2{font-weight:800;line-height:1.08;margin:0;text-wrap:balance}h2{font-size:22px;margin-bottom:14px}p{margin:0;max-width:62ch}
+[hidden]{display:none!important}.mut{color:var(--mut);font-size:14px}.neg{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;justify-content:space-between;gap:12px;align-items:center;padding-block:16px}header b{font-weight:800;font-size:18px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden}.seg button{font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:0 14px;border:0;background:none;color:inherit;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--slab);outline-offset:-3px}
+#aviso{background:var(--ink);color:var(--bg);font-size:14px;padding:10px max(5vw,16px)}#aviso:empty{display:none}
+#topo{background:var(--slab);color:var(--on)}#topo section{padding-block:28px 18px}#topo h1{font-size:clamp(32px,8vw,48px);margin-bottom:10px}
+#g{display:block;width:100%;height:clamp(200px,48vw,320px);margin-top:14px}#g text{font:700 13px Manrope,system-ui,sans-serif;fill:var(--on)}
+</style>
+<div id="aviso" role="status"></div>
+<header><b>Robôs fantasma</b><span class="seg" id="fonte" hidden><button id="f-dados" aria-pressed="true">Ao vivo</button><button id="f-passado" aria-pressed="false">Passado</button></span></header>
+<div id="topo"><section><h1 id="manchete">Carregando…</h1><p id="sub"></p><svg id="g" role="img" aria-label="Valor de cada robô ao longo do tempo"></svg></section></div>
+<style>
+table{width:100%;border-collapse:collapse}th,td{padding:11px 0;border-top:1px solid var(--line);text-align:right;font-weight:500}thead th{border:0;font-weight:800}th:first-child,td:first-child{text-align:left}td{font-weight:700}tbody th{color:var(--mut)}
+</style>
+<section><h2>Comparação</h2><table><thead><tr><th></th><th>Tendência</th><th>Acaso</th></tr></thead><tbody id="comp"></tbody></table></section>
+<style>
+.bar{position:relative;height:16px;background:var(--line);border-radius:4px;margin:8px 0 6px}.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:4px}.bar u{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--slab);outline:1px solid var(--ink)}
+.row{display:flex;justify-content:space-between;gap:12px;font-weight:700}.two{display:grid;gap:26px}@media(min-width:680px){.two{grid-template-columns:1fr 1fr}}
+#crit{list-style:none;padding:0;margin:0}#crit li{display:flex;gap:12px;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line)}#crit b{white-space:nowrap;flex:none}
+</style>
+<section class="two"><div><h2>Vantagem ou sorte?</h2><div id="sorte"></div></div><div><h2>Travas da Tendência</h2><div id="travas"></div></div></section>
+<section><h2>O que falta para passar no teste</h2><ul id="crit"></ul></section>
+<style>
+.cab{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:14px}.cab h2{margin:0}
+.op{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}.op b{font-weight:800}.op span:nth-child(even){text-align:right}
+h3{font-size:16px;font-weight:800;margin:22px 0 8px}#robo h3:first-child{margin-top:0}
+</style>
+<section><div class="cab"><h2>Operações</h2><span class="seg"><button id="r-tendencia" aria-pressed="true">Tendência</button><button id="r-acaso" aria-pressed="false">Acaso</button></span></div><div id="robo"></div></section>
+<section><h2>Demo da OKX</h2><div id="demo"></div></section>
+<section class="mut" id="rod" style="padding-bottom:48px"></section>
+<script>{
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const N=(x,d=2)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const U=(x,s)=>(x<0?'−':s&&x>0?'+':'')+'US$\u00a0'+N(Math.abs(x)),P=(x,d=0)=>x==null?'–':N(x*100,d)+'%';
+const V=(x,s=1)=>`<span class="${x<0?'neg':''}">${U(x,s)}</span>`;
+const px=x=>x==null?'–':x.toLocaleString('pt-BR',{maximumSignificantDigits:6});
+const dia=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),hora=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+let D=null,fonte='dados',robo='tendencia';
+const lado=l=>l>0?'comprado':'vendido';
+function barra(nome,x,lim,txt){return `<div class="row"><span>${nome}</span><span>${txt}</span></div><div class="bar"><i style="width:${Math.min(100,Math.max(0,x/lim*100))}%"></i></div>`}
+function graf(){const s=$('g'),c=D?.curva||[],w=s.clientWidth,h=s.clientHeight;if(!w)return;
+ if(c.length<2){s.innerHTML=`<text x="0" y="${h/2}">O gráfico aparece depois das primeiras rodadas.</text>`;return}
+ const vs=c.flatMap(p=>[p[1],p[2]]).concat(D.capital),lo=Math.min(...vs),hi=Math.max(...vs),f=(hi-lo)*.12||5,a=lo-f,b=hi+f,L=4,R=78;
+ const X=t=>L+(t-c[0][0])/(c.at(-1)[0]-c[0][0])*(w-L-R),Y=v=>8+(b-v)/(b-a)*(h-34);
+ const ln=k=>c.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[k]).toFixed(1)).join('');
+ let y1=Y(c.at(-1)[1]),y2=Y(c.at(-1)[2]);if(Math.abs(y1-y2)<17){const m=(y1+y2)/2,d=y1<=y2?-8.5:8.5;y1=m+d;y2=m-d}
+ s.innerHTML=`<path d="M${L} ${Y(D.capital)}H${w-R}" stroke="#101418" stroke-dasharray="2 5" opacity=".55"/><path d="${ln(2)}" fill="none" stroke="#101418" stroke-width="1.6" opacity=".55"/><path d="${ln(1)}" fill="none" stroke="#101418" stroke-width="3.2" stroke-linejoin="round"/><text x="${w-R+7}" y="${y1+4}">Tendência</text><text x="${w-R+7}" y="${y2+4}" opacity=".7">Acaso</text><text x="${L}" y="${h-4}">${dia(c[0][0])}</text><text x="${w-R}" y="${h-4}" text-anchor="end">${dia(c.at(-1)[0])}</text>`}
+function ops(){const r=D[robo],l=(t,a,b)=>`<div class="op"><b>${t}</b><span>${a}</span>${b}</div>`;
+ $('robo').innerHTML=(r.proximas.length?`<h3>Entra agora</h3>`+r.proximas.map(o=>l(`${E(o.moeda)} ${lado(o.lado)}`,U(o.posicao),`<span class="mut">stop em ${px(o.stop)}</span>`)).join(''):'')
+ +`<h3>Abertas (${r.abertas.length})</h3>`+(r.abertas.map(o=>l(`${E(o.moeda)} ${lado(o.lado)}`,V(o.resultado),`<span class="mut">${px(o.entrada)} → ${px(o.agora)}, stop ${px(o.stop)}</span><span class="mut">${U(o.posicao)}</span>`)).join('')||'<p class="mut">Nenhuma posição aberta.</p>')
+ +`<h3>Últimas fechadas</h3>`+(r.ultimas.slice(0,12).map(o=>l(`${E(o.moeda)} ${lado(o.lado)}`,V(o.resultado),`<span class="mut">${dia(o.abriu)} a ${dia(o.fechou)}, saiu por ${E(o.motivo)}</span><span class="mut">custos ${U(o.custos)}</span>`)).join('')||'<p class="mut">Nenhuma operação fechada ainda.</p>')}
+function tela(){const t=D.tendencia,a=D.acaso,dif=t.valor-a.valor,vivo=D.tipo!=='passado',fim=D.curva.at(-1)?.[0]??D.inicio,dias=Math.max(0,Math.floor(((vivo?D.atualizado:fim)-D.inicio)/864e5)),q=D.sorte;
+ const velho=(Date.now()-D.atualizado)/36e5;
+ $('aviso').textContent=D.tipo==='teste'?'Exemplo com preços inventados. Nada aqui aconteceu no mercado.':vivo&&velho>9?`Sem atualização há ${Math.round(velho)} horas. Confira a aba Actions no GitHub.`:'';
+ $('manchete').textContent=!D.curva.length?'Teste começando':Math.abs(dif)<1?'Tendência e Acaso estão empatados':`Tendência está ${U(Math.abs(dif))} ${dif>0?'à frente':'atrás'} do Acaso`;
+ $('sub').textContent=vivo?`Dia ${dias} de ${D.meta_dias}. Dinheiro fictício, ${U(D.capital)} para cada robô.${q.vence==null?'':q.vence<.95?` Ainda pode ser sorte: a escolha de lado vence ${P(q.vence)} dos sorteios.`:` A escolha de lado vence ${P(q.vence)} dos sorteios.`}`:`Teste no passado, de ${new Date(D.inicio).toLocaleDateString('pt-BR',{timeZone:'UTC'})} a ${new Date(fim).toLocaleDateString('pt-BR',{timeZone:'UTC'})}. ${U(D.capital)} para cada robô.`;
+ $('comp').innerHTML=[['Resultado',x=>V(x.resultado)],vivo&&['Hoje',x=>V(x.dia)],['Operações',x=>x.operacoes],['Acerto',x=>P(x.acerto)],['Ganho médio',x=>x.ganho_medio==null?'–':U(x.ganho_medio)],['Perda média',x=>x.perda_media==null?'–':U(x.perda_media)],['Custos',x=>U(x.custos)],['Maior queda',x=>P(x.maior_queda,1)]].filter(Boolean).map(([n,f])=>`<tr><th>${n}</th><td>${f(t)}</td><td>${f(a)}</td></tr>`).join('');
+ $('sorte').innerHTML=q.vence==null?'<p>Ainda não há sinais fechados para medir.</p>':`<div class="row"><span>Sorteios vencidos</span><span>${P(q.vence)}</span></div><div class="bar"><i style="width:${q.vence*100}%"></i><u style="left:95%"></u></div><p class="mut">Em ${q.sinais} sinais, trocamos o lado por cara ou coroa mil vezes. A marca amarela é a meta de 95%. Perto de 50% é só sorte.</p>`;
+ const usoD=Math.max(0,-t.dia/(D.capital*D.regras.trava_dia));
+ $('travas').innerHTML=t.parado?'<p><b>Trava total acionada.</b> O robô caiu 20% do topo e não abre mais posições.</p>':(vivo?barra('Perda de hoje',usoD,1,t.travado_dia?'Travado até amanhã':`limite ${P(D.regras.trava_dia)}`):'')+barra('Maior queda desde o topo',t.maior_queda,D.regras.trava_total,`${P(t.maior_queda,1)} de ${P(D.regras.trava_total)}`)+`<p class="mut">Risco de ${P(D.regras.risco,1)} por operação e posição somada de até ${D.regras.teto}x o capital.</p>`;
+ $('crit').innerHTML=[[vivo?`Rodar ${D.meta_dias} dias`:'Período completo',vivo?dias>=D.meta_dias:true,vivo?`${dias} de ${D.meta_dias}`:`${dias} dias`],['Terminar com lucro depois dos custos',t.resultado>0,U(t.resultado,1)],['Ganhar do Acaso',dif>0,U(dif,1)],['Vencer 95% dos sorteios',q.vence>=.95,P(q.vence)],['Não cair mais de 20%',t.maior_queda<D.regras.trava_total,P(t.maior_queda,1)]].map(([n,ok,v])=>`<li><span>${ok?'✓':'○'} ${n}</span><b>${v}</b></li>`).join('');
+ const m=D.demo;$('demo').innerHTML=!vivo?'<p>Não se aplica ao teste no passado.</p>':!m?.ligada?'<p>Desligada. Enquanto isso, a conta fantasma roda só com preços públicos.</p>':`<p><b>${m.parada?'Parada: posições da demo fechadas.':'Ligada: copia a Tendência com saldo fictício da OKX.'}</b></p>`+(m.relato.map(x=>`<p class="mut">${E(x)}</p>`).join('')||'<p class="mut">Nada a fazer na última rodada.</p>');
+ $('rod').innerHTML=`<p>Atualizado em ${hora(D.atualizado)}. Moedas: ${E(D.moedas.join(', '))}.</p>`+D.avisos.map(x=>`<p>${E(x)}</p>`).join('')+'<p>Simulação para estudo. Resultado passado não garante resultado futuro.</p>';
+ graf();ops()}
+const pega=async n=>{const r=await fetch(n+'.json?'+Date.now());if(!r.ok)throw r.status;return r.json()};
+async function carrega(){try{D=await pega(fonte);tela()}catch(e){if(!D){$('manchete').textContent='Ainda sem dados';$('sub').textContent='O painel começa a mostrar números depois da primeira rodada do robô.'}}}
+const troca=(ids,at,f)=>ids.forEach(i=>$(i).onclick=()=>{ids.forEach(j=>$(j).setAttribute('aria-pressed',j===i));f(i.split('-')[1])});
+troca(['r-tendencia','r-acaso'],0,x=>{robo=x;if(D)ops()});troca(['f-dados','f-passado'],0,x=>{fonte=x;carrega()});
+const ro=new ResizeObserver(graf);ro.observe($('g'));carrega();setInterval(carrega,3e5);
+pega('passado').then(()=>$('fonte').hidden=false).catch(()=>{});
+}</script></body></html>
