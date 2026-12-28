@@ -193,6 +193,8 @@ def test_spot_parar_vende_tudo():
 def test_ensaio():
     k = CorretoraSpot(); ensaio(k)
     assert not k.algos and abs(k.saldo["BTC"] - 1.0) < 2e-5
+    k = CorretoraSpot(); k.saldo = {"BTC": 1.0, "USDC": 5000.0}; ensaio(k)      # sem USDT: troca um pouco de BTC
+    assert not k.algos and abs(k.saldo["BTC"] - 0.94) < 2e-5
 
 
 def test_parar_fecha_tudo():
