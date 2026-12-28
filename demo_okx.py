@@ -65,6 +65,8 @@ class Demo:
             det = "; ".join(x.get("sMsg", "") for x in r.get("data") or [] if isinstance(x, dict))
             raise Recusa(caminho, str(r.get("code")), f"{r.get('msg')} {det}".strip())
 
+        return r["data"]
+
     def formato(self):
         """Confere só o formato, sem mostrar nada da chave."""
         ruins = []
@@ -73,7 +75,6 @@ class Demo:
         if not re.fullmatch(r"[0-9a-fA-F]{32}", self.segredo):
             ruins.append("OKX_DEMO_SECRET não parece uma Secret key (32 letras e números, sem traços)")
         return ruins
-        return r["data"]
 
 
 def texto(x):
