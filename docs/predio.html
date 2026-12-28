@@ -330,7 +330,7 @@ const solta=e=>{if(dedos.delete(e.pointerId)&&mexeu<9&&e.type==='pointerup'&&!de
 cv.onpointerup=cv.onpointercancel=solta;cv.addEventListener('wheel',e=>{e.preventDefault();tocou=performance.now();alvo.d=min(110,max(9,alvo.d*Math.exp(e.deltaY*.001)))},{passive:false});
 
 // ---------- imagem final, com brilho nas luzes ----------
-let dpr=min(devicePixelRatio,2),comBrilho=true;
+let dpr=par.has('leve')?1.25:min(devicePixelRatio,2),comBrilho=!par.has('leve');
 const comp=new T.EffectComposer(re,new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4})),brilho=new T.UnrealBloomPass(new T.Vector2(256,256),CEU.brilho,.5,1.35);comp.addPass(new T.RenderPass(ce,cam));comp.addPass(brilho);comp.addPass(new T.OutputPass());
 function tam(){const w=innerWidth,h=innerHeight;re.setPixelRatio(dpr);re.setSize(w,h,false);comp.setPixelRatio(dpr);comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();foco<0?geral():ir(foco)}addEventListener('resize',tam);
 
@@ -373,5 +373,5 @@ async function carrega(){const q=await pega('pesquisa').catch(()=>Q);try{const d
 tam();Object.assign(at,calmo?alvo:{...alvo,y:alvo.y+4,d:alvo.d*1.35,az:1.05,el:.28});
 await Promise.race([document.fonts?.load('800 20px Manrope').catch(()=>{}),new Promise(r=>setTimeout(r,1200))]);
 await carrega();$('c').classList.add('pronto');requestAnimationFrame(quadro);setInterval(carrega,3e5);
-re.info.autoReset=false;globalThis.predioTeste={conta(){re.info.reset();re.shadowMap.needsUpdate=true;comp.render();return {...re.info.render}},ir,geral,at,alvo,info:re.info,mexe,desenha(){for(const n in alvo)at[n]=alvo[n];ANDARES.forEach((n,i)=>{const f=foco<0||foco===i;n.luz.intensity=(i===TOPO?16:CEU.sala)*(f?1:.22);if(n.mat)n.mat.emissiveIntensity=CEU.parede*(f?1:.3)})}};
+re.info.autoReset=false;globalThis.predioTeste={conta(){re.info.reset();re.shadowMap.needsUpdate=true;comp.render();return {...re.info.render}},ir,geral,at,alvo,info:re.info,mexe,modo:()=>[dpr,comBrilho],desenha(){for(const n in alvo)at[n]=alvo[n];ANDARES.forEach((n,i)=>{const f=foco<0||foco===i;n.luz.intensity=(i===TOPO?16:CEU.sala)*(f?1:.22);if(n.mat)n.mat.emissiveIntensity=CEU.parede*(f?1:.3)})}};
 </script></body></html>
