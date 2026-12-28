@@ -12,7 +12,7 @@ import json
 import os
 import urllib.request
 
-from okx import contrato
+from okx import MOEDAS, contrato
 
 
 class Demo:
@@ -46,6 +46,23 @@ def texto(x):
 
 def arredonda(x, passo):
     return int(x / passo + 1e-9) * passo
+
+
+def verificar(d):
+    """Diz se a chave funciona, em que modo a conta está e quais moedas do robô ela pode operar."""
+    modo = str(d.pedir("GET", "/api/v5/account/config")[0].get("acctLv"))
+    nomes = {"1": "Spot", "2": "Futures", "3": "Multi-currency margin", "4": "Portfolio margin"}
+    rel = [f"Chave aceita. Modo da conta demo: {nomes.get(modo, modo)}."]
+    if modo == "1":
+        rel.append("Falta mudar o modo da conta demo para Futures: em Spot não dá para operar perpétuos.")
+    try:
+        tem = {i["instId"] for i in d.pedir("GET", "/api/v5/account/instruments?instType=SWAP")}
+        fora = [m for m in MOEDAS if contrato(m) not in tem]
+        rel.append(f"Perpétuos liberados: {len(MOEDAS) - len(fora)} de {len(MOEDAS)} moedas do robô."
+                   + (f" Sem acesso a {', '.join(fora)}." if fora else ""))
+    except Exception as e:
+        rel.append(f"ERRO ao listar os perpétuos: {e}")
+    return rel
 
 
 def sincronizar(d, alvo, novas, parar=False):

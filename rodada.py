@@ -11,7 +11,7 @@ import sys
 import time
 
 import okx
-from demo_okx import Demo, sincronizar
+from demo_okx import Demo, sincronizar, verificar
 from motor import DIA, H4, Config, Conta, resumo, rodar
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -117,7 +117,8 @@ def principal(arg):
         t = x["tendencia"]
         novas = proximas(t, series) if t.pend else {}
         try:
-            rel = sincronizar(demo, t.pos, novas, parar)
+            rel = verificar(demo)
+            rel += sincronizar(demo, t.pos, novas, parar)
         except Exception as e:
             rel = [f"ERRO na demo: {e}"]
         d["demo"] = dict(ligada=True, parada=parar, relato=rel)
