@@ -63,7 +63,30 @@ def test_assinatura_e_cabecalho_demo():
     assert h["ok-access-sign"] == esp and h["x-simulated-trading"] == "1"
 
 
+def test_recusa_explicada_sem_mostrar_a_chave():
+    import urllib.error
+    def abrir(req, timeout):
+        raise urllib.error.HTTPError(req.full_url, 401, "x", {}, io.BytesIO(b'{"code":"50105","msg":"bad","data":[]}'))
+    try:
+        verificar(Demo("CHAVE-X", "SEGREDO-X", "SENHA-X", abrir=abrir)); assert False
+    except RuntimeError as e:
+        print("  ", e)
+        assert "Passphrase está errada" in str(e) and "OKX_DEMO_SECRET" in str(e) and "-X" not in str(e)
+
+
+def test_procura_outra_regiao():
+    import urllib.error
+    def abrir(req, timeout):
+        if "us.okx" in req.full_url:
+            raise urllib.error.HTTPError(req.full_url, 401, "x", {}, io.BytesIO(b'{"code":"50119","msg":"no"}'))
+        return io.BytesIO(b'{"code":"0","data":[{"acctLv":"2"}]}' if "config" in req.full_url else b'{"code":"0","data":[]}')
+    d = Demo("k", "s", "p", abrir=abrir)
+    assert "Futures" in verificar(d)[0] and d.base == "https://openapi.okx.com"
+
+
 class Corretora:
+    base = "x"
+
     def __init__(self, duplo=False):
         self.pos, self.stops, self.ped, self.duplo, self.n = {}, {}, [], duplo, 0
 

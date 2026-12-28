@@ -10,9 +10,29 @@ import hashlib
 import hmac
 import json
 import os
+import re
+import urllib.error
 import urllib.request
 
 from okx import MOEDAS, contrato
+
+
+BASES = ["https://us.okx.com", "https://openapi.okx.com", "https://eea.okx.com"]
+EXPLICA = {
+    "50101": "a chave é da conta real, não da demo. Crie a chave dentro de Demo trading.",
+    "50103": "falta a API key.", "50104": "falta a Passphrase.",
+    "50105": "a Passphrase está errada. Confira OKX_DEMO_PASSPHRASE.",
+    "50110": "a chave só aceita certos endereços IP. Deixe o campo de IP em branco.",
+    "50111": "a API key está errada. Confira OKX_DEMO_KEY.",
+    "50113": "a Secret key está errada. Confira OKX_DEMO_SECRET.",
+    "50119": "a OKX não encontrou essa API key. Confira OKX_DEMO_KEY.",
+    "50120": "a chave não tem permissão de Trade."}
+
+
+class Recusa(RuntimeError):
+    def __init__(self, caminho, codigo, msg):
+        self.codigo = codigo
+        super().__init__(f"{caminho.split('?')[0]}: {codigo} {EXPLICA.get(codigo, msg)}")
 
 
 class Demo:
@@ -33,10 +53,26 @@ class Demo:
             "OK-ACCESS-KEY": self.chave, "OK-ACCESS-SIGN": ass, "OK-ACCESS-TIMESTAMP": agora,
             "OK-ACCESS-PASSPHRASE": self.senha, "Content-Type": "application/json",
             "User-Agent": "robo-fantasma/1.0", "x-simulated-trading": "1"})
-        r = json.load(self._abrir(req, timeout=20))
+        try:
+            r = json.load(self._abrir(req, timeout=20))
+        except urllib.error.HTTPError as e:              # a OKX explica a recusa no corpo da resposta
+            try:
+                r = json.loads(e.read())
+                assert r["code"] != "0"
+            except Exception:
+                raise Recusa(caminho, f"HTTP {e.code}", "sem explicação da OKX") from None
         if r.get("code") != "0":
             det = "; ".join(x.get("sMsg", "") for x in r.get("data") or [] if isinstance(x, dict))
-            raise RuntimeError(f"{caminho.split('?')[0]}: {r.get('code')} {r.get('msg')} {det}".strip())
+            raise Recusa(caminho, str(r.get("code")), f"{r.get('msg')} {det}".strip())
+
+    def formato(self):
+        """Confere só o formato, sem mostrar nada da chave."""
+        ruins = []
+        if not re.fullmatch(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", self.chave):
+            ruins.append("OKX_DEMO_KEY não parece uma API key (36 caracteres com traços)")
+        if not re.fullmatch(r"[0-9a-fA-F]{32}", self.segredo):
+            ruins.append("OKX_DEMO_SECRET não parece uma Secret key (32 letras e números, sem traços)")
+        return ruins
         return r["data"]
 
 
@@ -50,7 +86,15 @@ def arredonda(x, passo):
 
 def verificar(d):
     """Diz se a chave funciona, em que modo a conta está e quais moedas do robô ela pode operar."""
-    modo = str(d.pedir("GET", "/api/v5/account/config")[0].get("acctLv"))
+    for base in [d.base] + [b for b in BASES if b != d.base]:
+        try:
+            antes, d.base = d.base, base
+            modo = str(d.pedir("GET", "/api/v5/account/config")[0].get("acctLv"))
+            break
+        except Recusa as e:
+            d.base = antes
+            if e.codigo != "50119" or base == BASES[-1]:   # 50119 também aparece quando o endereço é de outra região
+                raise RuntimeError(str(e).split(": ", 1)[1] + "".join(f" {x}." for x in d.formato())) from None
     nomes = {"1": "Spot", "2": "Futures", "3": "Multi-currency margin", "4": "Portfolio margin"}
     rel = [f"Chave aceita. Modo da conta demo: {nomes.get(modo, modo)}."]
     if modo == "1":
