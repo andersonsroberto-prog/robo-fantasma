@@ -1,8 +1,10 @@
 name: Robô
 on:
   schedule:
-    - cron: "6 0,4,8,12,16,20 * * *"    # logo depois do fechamento de cada candle de 4h (UTC)
-    - cron: "41 0,4,8,12,16,20 * * *"   # segunda chance, se a primeira atrasar ou falhar
+    # o GitHub atrasa ou pula horários cheios: várias chances depois do fechamento de cada candle de 4h (UTC).
+    # repetir não muda nada, porque a conta é refeita do zero a partir dos candles fechados
+    - cron: "6,19,34,49 0,4,8,12,16,20 * * *"
+    - cron: "11,41 1,5,9,13,17,21 * * *"
   workflow_dispatch:
   push:                                  # roda também quando o código muda
     branches: [main]
