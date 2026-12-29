@@ -27,8 +27,8 @@ Os valores ficam no começo do `motor.py`. Mudar um deles recalcula o teste desd
 
 ## Como roda
 
-- `Robô` (Actions) roda sozinho depois de cada candle de 4 horas e atualiza o painel.
-- `Teste no passado` (Actions, manual) testa de 2022 a 2025. O ano de 2026 fica guardado para uma única prova final.
+- `Robô` (Actions) tenta de 10 em 10 minutos e só trabalha quando fecha um candle novo. O GitHub pode atrasar; as contas não mudam.
+- `Teste no passado` (Actions, manual) testa de 2022 a 2025.
 - O painel é a pasta `docs`, publicada pelo GitHub Pages.
 
 ## Demo da OKX (opcional)
@@ -43,3 +43,39 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - O teste no passado não inclui a taxa de financiamento.
 - Se a conta demo só tiver Spot, ela copia apenas as compras. As vendas ficam na conta fantasma.
 - `Ensaio da demo` (Actions, manual) compra e vende uns US$ 20 fictícios de bitcoin para conferir a conexão.
+
+## Onde está cada coisa
+
+| Página | O que mostra |
+|---|---|
+| `docs/orbita.html` | Órbita 60: estação espacial 3D com os 60 robôs |
+| `docs/predio.html` | Prédio 3D com a Tendência, o Acaso e o radar das 10 moedas |
+| `docs/index.html` | Números, pesquisas e regras novas |
+
+| Arquivo | O que faz |
+|---|---|
+| `motor.py`, `rodada.py` | Tendência e Acaso |
+| `orbita.py` | Os 60 robôs: 12 regras em 5 moedas, uma conta de US$ 1.000 fictícios cada |
+| `pesquisa.py` | A regra da Tendência em seis tempos de candle |
+| `pesquisa_nova.py` | As 9 regras lentas e a prova única de 2026 |
+| `demo_okx.py` | Ligação com a demo da OKX |
+
+## Diário do projeto
+
+**Critério de aprovação, escrito antes de cada pesquisa:** lucro no período de estudo e no ano de conferência, mais de 95% dos sorteios vencidos no estudo e pelo menos 80% na conferência. Quem passa faz uma única prova num ano guardado.
+
+**28/12/2026**
+
+- Tendência e Acaso começaram às 13h de Fortaleza, com meta de 90 dias. Os 60 da Órbita contam da mesma hora.
+- Mesma regra em seis tempos (15 min a 1 dia): nenhum passou. Os tempos curtos perdem para a taxa.
+
+**29/12/2026**
+
+- Órbita 60: motor próprio, conferido contra o original em 9.414 de 9.420 decisões. Nenhuma das 12 regras passou. A mais perto foi a Pulso de 1 dia (93% no estudo, 94% em 2025), que não se confirmou em 5 moedas novas (72%).
+- Regras lentas: das 9, só o Momento de 28 dias passou no estudo e em 2025. Na prova de 2026 fez +0,6% e venceu 48% dos sorteios. Reprovada.
+- 2026 já foi usado nessa prova. Daqui em diante, o teste limpo é o preço que ainda vai acontecer.
+- Bybit Demo: recusa os servidores do GitHub e do ChatGPT. Funcionaria num computador ligado o tempo todo, numa rede que ela aceite.
+
+**Próximo passo proposto:** 10 robôs com o Momento de 28 dias ao vivo na estação, um por moeda, em conta fantasma por 90 dias.
+
+**Dinheiro de verdade:** só entra em discussão se uma regra passar no critério e também ganhar com folga ao vivo.
