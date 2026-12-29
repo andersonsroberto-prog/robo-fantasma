@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Relatório das 7h</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Relatório">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f1f3f4);--mut:light-dark(#56616b,#a3adb6);--line:light-dark(#dfe3e6,#2b333a);--slab:#ffd84a;--on:#101418;--bad:light-dark(#b3261e,#ff9d94);--good:light-dark(#0b6b45,#7fe0b0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+section,header{padding:26px max(5vw,16px);max-width:760px;margin:auto}
+h1,h2{font-weight:800;line-height:1.1;margin:0;text-wrap:balance}h1{font-size:clamp(30px,8.4vw,46px)}h2{font-size:22px;margin-bottom:6px}p{margin:0;max-width:62ch}
+.mut{color:var(--mut);font-size:14px}.neg{color:var(--bad)}a{color:inherit;font-weight:700}
+header{display:flex;justify-content:space-between;gap:12px;align-items:center;padding-block:10px}header b{font-weight:800;font-size:18px}header a{padding:12px 0}
+#topo{background:var(--slab);color:var(--on)}#topo section{padding-block:26px}#topo p{margin-top:10px}
+#topo .dec{margin-top:18px;background:var(--on);color:#fff;border-radius:12px;padding:14px 16px}#topo .dec b{display:block;font-weight:800}#topo .dec p{margin-top:4px}
+ul{list-style:none;margin:10px 0 0;padding:0}li{border-top:1px solid var(--line);padding:12px 0}
+.r{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start}.r b{display:block;font-weight:800;line-height:1.35}
+.t{justify-self:start;font-size:13px;font-weight:800;border-radius:5px;padding:1px 8px;margin-top:1px}.t.ok{color:var(--good);box-shadow:inset 0 0 0 1.5px currentColor}.t.al{background:var(--bad);color:var(--bg)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.duo div{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}.duo b{display:block;font-size:21px;font-weight:800;line-height:1.25}
+.l{display:flex;justify-content:space-between;gap:14px}.l b{font-weight:800;white-space:nowrap;text-align:right}
+details{border-top:1px solid var(--line)}summary{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:13px 0;cursor:pointer;min-height:48px}summary::-webkit-details-marker{display:none}summary::after{content:'+';font-weight:800;font-size:20px;line-height:1;width:14px;text-align:right}details[open] summary::after{content:'−'}summary b{font-weight:800;flex:1}
+details ol{margin:0 0 14px;padding-left:20px}details ol li{border:0;padding:3px 0}details p{padding-bottom:12px}
+:focus-visible{outline:3px solid var(--slab);outline-offset:2px}
+</style></head><body>
+<header><b>Relatório das 7h</b><a href="orbita.html">Ir para a estação</a></header>
+<div id="topo"><section><h1 id="h">Carregando…</h1><p id="s"></p><div class="dec" id="dec" hidden></div></section></div>
+<main id="m"></main>
+<section class="mut" style="padding-bottom:48px">Tudo aqui é dinheiro fictício. Os agentes contam e avisam, mas não mexem nos robôs. <a href="index.html">Números completos</a></section>
+<script>
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),N=(x,d=2)=>Math.abs(x).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const U=(x,s)=>(x<0?'−':s&&x>0?'+':'')+'US$\u00a0'+N(x),V=x=>`<b class="${x<0?'neg':''}">${U(x,1)}</b>`,q=(t,o)=>new Date(t).toLocaleString('pt-BR',o),dia=t=>q(t,{day:'2-digit',month:'2-digit'}),hora=t=>q(t,{hour:'2-digit',minute:'2-digit'});
+const lado=l=>l>0?'comprado':'vendido',sai=m=>m==='semana'?'na virada da semana':'no '+m;
+const sec=(t,s,c)=>`<section><h2>${t}</h2>${s?`<p class="mut">${s}</p>`:''}${c}</section>`,li=(a,b,c)=>`<li class="l"><span>${a}${c?`<br><span class="mut">${c}</span>`:''}</span>${b}</li>`;
+function ver(d){const m=d.manhas.at(-1),r=d.risco,desde=m.de?'desde o último relatório':'desde o começo do teste';
+ $('h').textContent=m.dia?`${U(m.dia,1)} ${desde}`:`Nada mudou ${desde}`;
+ const w=q(m.gerado,{weekday:'long',day:'numeric',month:'long'});
+ $('s').textContent=`${w[0].toUpperCase()+w.slice(1)}, feito às ${hora(m.gerado)}. ${m.abertas} posições abertas, ${m.fechadas===1?'1 fechada':(m.fechadas||'nenhuma')+' fechada'+(m.fechadas>1?'s':'')} no período.`;
+ $('dec').hidden=false;$('dec').innerHTML=m.decide.length?`<b>Espera a sua decisão</b>${m.decide.map(x=>`<p>${E(x)}</p>`).join('')}`:'<b>Nada espera a sua decisão</b><p>Nenhuma regra passou nos testes, então dinheiro de verdade continua bloqueado.</p>';
+ $('m').innerHTML=
+ sec('Auditor de risco',`Agora, às ${hora(d.atualizado)}. ${r.alertas?r.alertas+(r.alertas>1?' alertas.':' alerta.'):'Nenhum alerta.'}`,`<div class="duo"><div><span class="mut">Se tudo subir 5%</span><b class="${r.sobe5<0?'neg':''}">${U(r.sobe5,1)}</b></div><div><span class="mut">Se tudo cair 5%</span><b class="${r.cai5<0?'neg':''}">${U(r.cai5,1)}</b></div></div><ul>${r.regras.slice().sort((a,b)=>a.ok-b.ok).map(x=>`<li class="r"><span class="t ${x.ok?'ok':'al'}">${x.ok?'OK':'Alerta'}</span><span><b>${E(x.nome)}</b><span class="mut">${E(x.texto)}</span></span></li>`).join('')}</ul>`)
+ +sec('Advogado do contra',d.contra.length?'O que joga contra cada posição aberta. Toque para ver.':'Nenhuma posição aberta para criticar.',`<div style="margin-top:10px">${d.contra.map(c=>`<details><summary><b>${E(c.moeda)} ${lado(c.lado)}</b><span class="mut">${c.contra.length} ${c.contra.length===1?'ponto':'pontos'}</span></summary><ol>${c.contra.map(t=>`<li>${E(t)}</li>`).join('')}</ol><p class="mut">${E(c.nomes.join(', '))}. Resultado: ${U(c.res,1)}. Stop mais próximo em ${c.stop?.toLocaleString('pt-BR',{maximumSignificantDigits:6})??'–'}.</p></details>`).join('')}</div>`)
+ +sec('Equipes',m.de?`Mudança desde ${dia(m.de)} às ${hora(m.de)}.`:'Resultado desde o começo do teste.',`<ul>${Object.entries(m.variacao).map(([k,v])=>li(E(k),V(v),m.de?`total ${U(m.resultado[k],1)}`:'')).join('')}</ul>`)
+ +sec('O que fechou',m.abriu?`${m.abriu} ${m.abriu===1?'operação aberta':'operações abertas'} no período.`:'',m.fechou.length?`<ul>${m.fechou.slice().reverse().map(x=>li(`${E(x.moeda)} ${lado(x.lado)}, ${E(x.robo)}`,V(x.res),`${dia(x.t)} às ${hora(x.t)}, saiu ${E(sai(x.motivo))}`)).join('')}</ul>`:'<p style="margin-top:8px">Nenhuma operação fechada no período.</p>')
+ +sec('Agenda','',`<ul>${li('Fechamento do dia dos mercados',`<b>${hora(Math.ceil(d.atualizado/864e5)*864e5)}</b>`,'quase todos os robôs decidem nessa hora')}${m.momento?li('Esquadrão Momento decide de novo',`<b>${dia(m.momento)} às ${hora(m.momento)}</b>`):''}</ul>`)
+ +(d.manhas.length>1?sec('Manhãs anteriores','',`<ul>${d.manhas.slice(0,-1).reverse().map(x=>li(dia(x.gerado),V(x.dia),`${x.alertas.length} ${x.alertas.length===1?'alerta':'alertas'}, ${x.fechadas} fechadas`)).join('')}</ul>`):'')}
+const vai=()=>fetch('relatorio.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(ver).catch(()=>{if($('h').textContent==='Carregando…')$('h').textContent='O relatório ainda não ficou pronto.'});vai();setInterval(vai,3e5);
+</script></body></html>
