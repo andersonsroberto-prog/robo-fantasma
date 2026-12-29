@@ -1,14 +1,12 @@
 name: Robô
 on:
   schedule:
-    # o GitHub atrasa ou pula horários cheios: várias chances depois do fechamento de cada candle de 4h (UTC).
-    # repetir não muda nada, porque a conta é refeita do zero a partir dos candles fechados
-    - cron: "6,19,34,49 0,4,8,12,16,20 * * *"
-    - cron: "11,41 1,5,9,13,17,21 * * *"
+    # o GitHub atrasa ou pula horários: tenta de 10 em 10 minutos, e vez.py só deixa trabalhar quando há candle novo
+    - cron: "7,17,27,37,47,57 * * * *"
   workflow_dispatch:
   push:                                  # roda também quando o código muda
     branches: [main]
-    paths-ignore: ["docs/**", "inicio.txt", "README.md", "pesquisa.py", "orbita.py", "testes/**", ".github/workflows/orbita_pesquisa.yml"]
+    paths-ignore: ["docs/**", "inicio.txt", "inicio_orbita.txt", "README.md", "pesquisa.py", "testes/**", ".github/workflows/orbita_pesquisa.yml"]
 permissions:
   contents: write
 concurrency: robo
@@ -20,13 +18,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: python rodada.py
+      - id: vez
+        run: python vez.py | tee -a "$GITHUB_OUTPUT"
+        env:
+          EVENTO: ${{ github.event_name }}
+      - if: steps.vez.outputs.robo == 'sim'
+        run: python rodada.py
         env:
           OKX_DEMO_KEY: ${{ secrets.OKX_DEMO_KEY }}
           OKX_DEMO_SECRET: ${{ secrets.OKX_DEMO_SECRET }}
           OKX_DEMO_PASSPHRASE: ${{ secrets.OKX_DEMO_PASSPHRASE }}
           OKX_BASE: ${{ vars.OKX_BASE }}
-      - run: |
+      - if: always() && steps.vez.outputs.orbita == 'sim'
+        run: python orbita.py
+      - if: always() && (steps.vez.outputs.robo == 'sim' || steps.vez.outputs.orbita == 'sim')
+        run: |
           git config user.name "robo" && git config user.email "robo@users.noreply.github.com"
-          git add docs inicio.txt && git diff --cached --quiet || git commit -m "Rodada automática"
+          git add docs inicio*.txt && git diff --cached --quiet || git commit -m "Rodada automática"
           git pull --rebase && git push
