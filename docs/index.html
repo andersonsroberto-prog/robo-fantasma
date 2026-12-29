@@ -44,11 +44,12 @@ table{width:100%;border-collapse:collapse}th,td{padding:11px 0;border-top:1px so
 h3{font-size:16px;font-weight:800;margin:22px 0 8px}#robo h3:first-child{margin-top:0}
 </style>
 <style>
-#pesq table{font-size:15px}#pesq td,#pesq th{padding:10px 0 10px 8px}#pesq td:first-child,#pesq th:first-child{padding-left:0}#pesq tr.ok td:first-child{font-weight:800}#pesq .tag{display:inline-block;background:var(--slab);color:var(--on);border-radius:4px;padding:0 7px;font-size:13px;font-weight:800}#pesq p{margin-top:12px}#esq th+th,#esq td+td{padding-left:14px}#esq table{margin-top:12px}#esq table+p{margin-top:12px}
+#pesq table{font-size:15px}#pesq td,#pesq th{padding:10px 0 10px 8px}#pesq td:first-child,#pesq th:first-child{padding-left:0}#pesq tr.ok td:first-child{font-weight:800}#pesq .tag{display:inline-block;background:var(--slab);color:var(--on);border-radius:4px;padding:0 7px;font-size:13px;font-weight:800}#pesq p{margin-top:12px}#esq th+th,#esq td+td{padding-left:14px}#esq table{margin-top:12px}#esq table+p{margin-top:12px}#kron table{margin-top:14px}#kron table+p{margin-top:10px}#kron th+th,#kron td+td{padding-left:14px}
 </style>
 <section id="comp-sec" hidden><h2>Competição ao vivo</h2><table><thead><tr><th>Candle</th><th>Resultado</th><th>Oper.</th><th>Sorteios</th></tr></thead><tbody id="vivo"></tbody></table><p class="mut" id="vivo-nota" style="margin-top:12px"></p></section>
 <section id="pesq"><h2>Pesquisador</h2><div id="pesq-corpo"><p>Testando a mesma regra em seis tempos de candle. O resultado aparece aqui quando terminar.</p></div></section>
 <section id="esq" hidden><h2>Esquadrão Momento ao vivo</h2><div id="esq-corpo"></div></section>
+<section id="kron" hidden><h2>Teste do Kronos</h2><div id="kron-corpo"></div></section>
 <section id="novas" hidden><h2>Regras novas</h2><div id="novas-corpo"></div></section>
 <section><div class="cab"><h2>Operações</h2><span class="seg"><button id="r-tendencia" aria-pressed="true">Tendência</button><button id="r-acaso" aria-pressed="false">Acaso</button></span></div><div id="robo"></div></section>
 <section><h2>Demo da OKX</h2><div id="demo"></div></section>
@@ -104,6 +105,10 @@ const ro=new ResizeObserver(graf);ro.observe($('g'));carrega();setInterval(carre
 pega('pesquisa').then(pesquisa).catch(()=>{});
 pega('passado').then(()=>$('fonte').hidden=false).catch(()=>{});
 }
+// teste do Kronos
+fetch('kronos.json?'+Date.now()).then(r=>r.ok?r.json():null).then(k=>{if(!k)return;const n=(x,d=1)=>Math.abs(x).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}),pc=x=>(x<0?'−':'+')+n(x*100)+'%',v=x=>x==null?'–':x>.99?'99%':Math.round(x*100)+'%',cel=(x,c)=>`<td class="${x.resultado<0?'neg':''}">${pc(x.resultado/c)}<br><span class="mut" style="white-space:nowrap">vence ${v(x.vence)}</span></td>`,ok=k.regras.filter(x=>x.aprovado),
+ junta=(z,f)=>{const t=[z.estudo,z.conferencia].filter(Boolean);return t.reduce((s,x)=>s+x[f]*x.n,0)/t.reduce((s,x)=>s+x.n,0)},tot=Object.values(k.visoes).reduce((s,z)=>s+z.estudo.n+(z.conferencia?.n||0),0);
+ document.getElementById('kron-corpo').innerHTML=`<p><b>${ok.length?ok.map(x=>x.nome).join(' e ')+(ok.length>1?' passaram':' passou')+' nos dois períodos. Falta a prova única de 2026.':'Nenhuma das 6 regras com o Kronos passou.'}</b> Foram ${tot.toLocaleString('pt-BR')} previsões em 10 moedas.</p><table><thead><tr><th>Prazo</th><th>Acertou a direção</th><th>Ficou na faixa</th></tr></thead><tbody>${Object.entries(k.visoes).map(([z,x])=>`<tr><td>${z}</td><td>${n(junta(x,'direcao')*100)}%</td><td>${n(junta(x,'faixa')*100)}%</td></tr>`).join('')}</tbody></table><p class="mut">Cara ou coroa acertaria 50% da direção. A faixa deveria conter 80% dos preços; a do replay, que é só sorteio, conteve ${Object.values(k.visoes).map(x=>n(junta(x,'faixa_replay')*100,0)+'%').join(', ')}.</p><table><thead><tr><th>Regra</th><th>07/2024 a 06/2025</th><th>07 a 12/2025</th></tr></thead><tbody>${k.regras.map(x=>`<tr><td>${x.nome}${x.aprovado?'<br><b>passou</b>':''}</td>${cel(x.estudo,x.capital)}${cel(x.conferencia,x.capital)}</tr>`).join('')}</tbody></table><p class="mut">Lucro somado do período, com taxa e financiamento. Mesma régua das outras regras. <a style="color:inherit" href="previsao.html">Ver o Kronos ao vivo</a></p>`;document.getElementById('kron').hidden=false}).catch(()=>{});
 // esquadrão Momento
 fetch('orbita.json?'+Date.now()).then(r=>r.json()).then(d=>{const m=d.momento;if(!m)return;const N=(x,k)=>Math.abs(x).toLocaleString('pt-BR',{minimumFractionDigits:k,maximumFractionDigits:k}),U=x=>(x<0?'−':x>0?'+':'')+'US$\u00a0'+N(x,2),t=m.robos.reduce((s,r)=>s+r.fechado+r.aberto,0),q=new Date(m.decide),
  fala=r=>r.pos?(r.pos.lado>0?'comprado':'vendido'):r.estado==='espera'?'esperando a virada':r.lado_semana?'entra '+(r.lado_semana>0?'comprado':'vendido')+' às '+new Date((Math.floor(d.fechou/864e5)+1)*864e5).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'procurando';
