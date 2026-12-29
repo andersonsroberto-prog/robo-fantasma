@@ -61,6 +61,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `momento.py` | Esquadrão Momento: 10 robôs ao vivo com a regra de 28 dias, um por moeda |
 | `pesquisa.py` | A regra da Tendência em seis tempos de candle |
 | `pesquisa_nova.py` | As 9 regras lentas e a prova única de 2026 |
+| `virada.py` | Virada do estocástico com IFR, com e sem parcial no alvo |
 | `diretoria.py` | Auditor de risco, Advogado do contra e Relatório das 7h |
 | `kronos_motor.py`, `kronos_vivo.py` | Kronos (modelo de IA para candles, licença MIT) rodando ao vivo a cada 4 horas; os leques ficam no ramo `previsoes` |
 | `kronos_prever.py`, `kronos_teste.py`, `kronos_certeza.py` | O teste do Kronos com a nossa régua, de 07/2024 a 12/2025, e só com quase certeza |
@@ -86,6 +87,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - Kronos (IA de candles): 16.390 previsões em 10 moedas, de 07/2024 a 12/2025. Acertou a direção em 51,1% (24 horas), 51,6% (3 dias) e 49,1% (7 dias). A faixa dele, que deveria conter 80% dos preços, conteve 31%, 38% e 45%; a do replay, que é só sorteio, conteve 82%, 80% e 80%. As 6 regras perderam no estudo. Reprovado, e 2026 não foi usado. Fica na Sala de Previsão como desenho, com o placar à vista.
 - Kronos só com quase certeza (ideia do Anderson: entrar quando 95% ou mais dos futuros apontam para o mesmo lado): com 99% de certeza, acertou 51,6% de 2.065 previsões de 24 horas; no XRP, 45,6% de 206. As 3 regras perderam nos dois períodos ou empataram. Reprovado.
 - Auditor de risco, Advogado do contra e Relatório das 7h no ar.
+- Virada do estocástico com IFR (inspirada nas entrevistas de José Mograbi; os parâmetros são nossos). Semanal: +3,4% de 2021 a 2024 e −0,6% em 2025, venceu 94% dos sorteios. Diário: +5,3% e +0,9%, mas venceu só 3%. Nenhuma das 4 versões passou, e 2026 não foi usado. O que ficou: vender metade em 2 vezes o risco e subir o stop para a entrada cortou a pior queda de 2021 a 2024 em 41% (semanal) e 53% (diário), abrindo mão de 23% e 18% do lucro. Testar essa gestão nas próximas regras.
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 
