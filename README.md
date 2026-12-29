@@ -63,7 +63,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `pesquisa_nova.py` | As 9 regras lentas e a prova única de 2026 |
 | `diretoria.py` | Auditor de risco, Advogado do contra e Relatório das 7h |
 | `kronos_motor.py`, `kronos_vivo.py` | Kronos (modelo de IA para candles, licença MIT) rodando ao vivo a cada 4 horas; os leques ficam no ramo `previsoes` |
-| `kronos_prever.py`, `kronos_teste.py` | O teste do Kronos com a nossa régua, de 07/2024 a 12/2025 |
+| `kronos_prever.py`, `kronos_teste.py`, `kronos_certeza.py` | O teste do Kronos com a nossa régua, de 07/2024 a 12/2025, e só com quase certeza |
 | `demo_okx.py` | Ligação com a demo da OKX |
 
 ## Diário do projeto
@@ -84,6 +84,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - Esquadrão Momento no ar às 11h38 de Fortaleza: 10 robôs, um por moeda, com a mesma regra do teste e sem ajuste. Conta fantasma, 90 dias, comparado com uma frota que entra nas mesmas horas e sorteia o lado.
 
 - Kronos (IA de candles): 16.390 previsões em 10 moedas, de 07/2024 a 12/2025. Acertou a direção em 51,1% (24 horas), 51,6% (3 dias) e 49,1% (7 dias). A faixa dele, que deveria conter 80% dos preços, conteve 31%, 38% e 45%; a do replay, que é só sorteio, conteve 82%, 80% e 80%. As 6 regras perderam no estudo. Reprovado, e 2026 não foi usado. Fica na Sala de Previsão como desenho, com o placar à vista.
+- Kronos só com quase certeza (ideia do Anderson: entrar quando 95% ou mais dos futuros apontam para o mesmo lado): com 99% de certeza, acertou 51,6% de 2.065 previsões de 24 horas; no XRP, 45,6% de 206. As 3 regras perderam nos dois períodos ou empataram. Reprovado.
 - Auditor de risco, Advogado do contra e Relatório das 7h no ar.
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
