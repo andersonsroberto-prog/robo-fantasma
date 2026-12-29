@@ -50,6 +50,8 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 |---|---|
 | `docs/orbita.html` | Órbita 60: estação espacial 3D com os 60 robôs e o Esquadrão Momento |
 | `docs/predio.html` | Prédio 3D com a Tendência, o Acaso e o radar das 10 moedas |
+| `docs/previsao.html` | Sala de Previsão: o leque de futuros do Kronos em 3D e o placar de acertos |
+| `docs/relatorio.html` | Relatório das 7h, Auditor de risco e Advogado do contra |
 | `docs/index.html` | Números, pesquisas e regras novas |
 
 | Arquivo | O que faz |
@@ -59,6 +61,9 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `momento.py` | Esquadrão Momento: 10 robôs ao vivo com a regra de 28 dias, um por moeda |
 | `pesquisa.py` | A regra da Tendência em seis tempos de candle |
 | `pesquisa_nova.py` | As 9 regras lentas e a prova única de 2026 |
+| `diretoria.py` | Auditor de risco, Advogado do contra e Relatório das 7h |
+| `kronos_motor.py`, `kronos_vivo.py` | Kronos (modelo de IA para candles, licença MIT) rodando ao vivo a cada 4 horas; os leques ficam no ramo `previsoes` |
+| `kronos_prever.py`, `kronos_teste.py` | O teste do Kronos com a nossa régua, de 07/2024 a 12/2025 |
 | `demo_okx.py` | Ligação com a demo da OKX |
 
 ## Diário do projeto

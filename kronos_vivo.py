@@ -1,7 +1,7 @@
 """Sala de Previsão: o leque de futuros do Kronos, a cada 4 horas, para as 10 moedas.
 
-`python kronos_vivo.py prever pasta` roda o modelo (só leitura) e `python kronos_vivo.py publicar pasta` guarda em docs/previsao
-e confere as previsões antigas. O placar só conta a previsão da abertura do dia (UTC), uma por dia, como no teste.
+`python kronos_vivo.py prever pasta` roda o modelo (só leitura). `python kronos_vivo.py publicar pasta` prepara os leques, que vão
+para o ramo `previsoes` (um commit só, trocado a cada vez, para o repositório não crescer), e confere as previsões antigas. O placar só conta a previsão da abertura do dia (UTC), uma por dia, como no teste.
 """
 import glob
 import json
@@ -14,7 +14,7 @@ from motor import DIA
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 H1 = 3600 * 1000
-FUTUROS, DESENHO, VELAS = 1000, 240, 60
+FUTUROS, DESENHO, VELAS = 1000, 500, 60
 
 
 def prever(pasta):
@@ -37,6 +37,8 @@ def prever(pasta):
                 continue
             if not j and not i:
                 print("diferença para o original:", K.conferir(modelo, tok, *e))
+            if j < 3 and nome == "7 dias":
+                print("sorteio contra o original, em erros-padrão:", round(K.conferir_sorteio(modelo, tok, *e), 2))
             fech = np.array([x[3] for x in e[0]])
             sem = quando // H1 * 100 + j * 10 + i
             c = K.futuros(modelo, tok, *e, FUTUROS, sem)[:, :, 3] / fech[-1] - 1
@@ -72,25 +74,24 @@ def resumo_placar(lista):
 
 
 def publicar(pasta):
-    destino = os.path.join(AQUI, "docs", "previsao")
-    os.makedirs(destino, exist_ok=True)
     novas = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(pasta, "**", "*.json"), recursive=True))]
-    arq = os.path.join(destino, "placar.json")
-    antes = json.load(open(arq)) if os.path.exists(arq) else dict(previsoes=[])
-    lista, ja = antes["previsoes"], {(x["moeda"], x["prazo"], x["quando"]) for x in antes["previsoes"]}
-    capa = []
+    ordem = {m: i for i, m in enumerate(okx.MOEDAS)}
+    novas.sort(key=lambda d: ordem[d["moeda"]])
+    capa = [dict(moeda=d["moeda"], **{n: dict(p=v["kronos"][0], r=v["replay"][0]) for n, v in d["visoes"].items()}) for d in novas]
+    json.dump(dict(gerado=max(d["gerado"] for d in novas), moedas=capa), open(os.path.join(pasta, "capa.json"), "w"), separators=(",", ":"))
+    arq = os.path.join(AQUI, "docs", "previsao", "placar.json")
+    os.makedirs(os.path.dirname(arq), exist_ok=True)
+    lista = json.load(open(arq))["previsoes"] if os.path.exists(arq) else []
+    ja = {(x["moeda"], x["prazo"], x["quando"]) for x in lista}
     for d in novas:
-        json.dump(d, open(os.path.join(destino, d["moeda"] + ".json"), "w"), separators=(",", ":"))
-        capa.append(dict(moeda=d["moeda"], **{n: dict(p=v["kronos"][0], r=v["replay"][0]) for n, v in d["visoes"].items()}))
         for n, v in d["visoes"].items():
             if v["quando"] % DIA == 0 and (d["moeda"], n, v["quando"]) not in ja:
                 lista.append(dict(moeda=d["moeda"], prazo=n, quando=v["quando"], horas=v["horas"], passos=v["passos"], preco=v["preco"], p=v["kronos"][0], replay=v["replay"][0], baixo=v["kronos"][1], alto=v["kronos"][5], real=None))
     agora = int(time.time() * 1000)
-    falta = {x["moeda"] for x in lista if x["real"] is None and x["quando"] + x["horas"] * x["passos"] * H1 <= agora}
-    precos = {m: {v[0]: v[4] for v in okx.candles(m, min(x["quando"] for x in lista if x["real"] is None and x["moeda"] == m), None, okx.ler, "1H")} for m in falta}
+    vencidas = [x for x in lista if x["real"] is None and x["quando"] + x["horas"] * x["passos"] * H1 <= agora]
+    precos = {m: {v[0]: v[4] for v in okx.candles(m, min(x["quando"] for x in vencidas if x["moeda"] == m), None, okx.ler, "1H")} for m in {x["moeda"] for x in vencidas}}
     conferir(lista, precos, agora)
-    ordem = {m: i for i, m in enumerate(okx.MOEDAS)}
-    json.dump(dict(gerado=max(d["gerado"] for d in novas), moedas=sorted(capa, key=lambda c: ordem[c["moeda"]]), placar=resumo_placar(lista), previsoes=lista[-3000:]), open(arq, "w"), separators=(",", ":"))
+    json.dump(dict(placar=resumo_placar(lista), previsoes=lista[-3000:]), open(arq, "w"), separators=(",", ":"))
     print("previsões guardadas:", len(lista), "conferidas:", resumo_placar(lista))
 
 

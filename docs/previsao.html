@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Sala de Previsão</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Previsão"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#04070d">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#0a1118;--luz:#ffd84a;--mut:#b6c3cf;--pos:#7dffc0;--neg:#ff9d94}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden;background:#04070d;color:#fff;font:500 15px/1.45 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button,a{font-family:inherit;cursor:pointer}
+#topo{position:fixed;inset:0 0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;text-shadow:0 1px 8px #000a}
+h1{font-size:15px;font-weight:700;line-height:1.2;margin:0}#valor{font-size:30px;font-weight:800;line-height:1.15;letter-spacing:-.02em}#sub{font-size:14px;color:#dbe4ec;line-height:1.4;max-width:34ch}
+#topo a{pointer-events:auto;flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:10px;background:var(--luz);color:var(--ink);font-weight:800;text-decoration:none}
+#baixo{position:fixed;inset:auto 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom));pointer-events:none;background:linear-gradient(#04070d00,#04070de6 60px)}#baixo>*{pointer-events:auto}
+#ficha{margin:0 12px 10px;background:#0b131cf2;border-radius:16px;padding:14px 16px;max-height:33vh;overflow-y:auto;overscroll-behavior:contain}
+.l{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #ffffff1c}.l:first-child{border:0;padding-top:0}.l small{display:block;color:var(--mut);font-size:13px}.l span{flex:1}.l b{flex:none;font-weight:800;text-align:right;white-space:nowrap}
+#ficha h2{font-size:15px;font-weight:800;margin:14px 0 2px}#ficha h2:first-child{margin-top:0}#ficha h2+.l{border:0}#ficha p{margin:4px 0 0;color:var(--mut);font-size:14px}.pos{color:var(--pos)}.neg{color:var(--neg)}
+.fila{display:flex;gap:6px;padding:0 12px;overflow-x:auto;scrollbar-width:none}.fila::-webkit-scrollbar{display:none}
+.fila button{flex:1 0 auto;min-height:44px;padding:0 12px;border-radius:10px;border:0;background:#0d1620;color:#fff;font-weight:700;font-size:14px;line-height:1.15}.fila button small{display:block;font-size:12px;font-weight:500;color:var(--mut)}.fila button[aria-pressed=true]{background:var(--luz);color:var(--ink)}.fila button[aria-pressed=true] small{color:inherit}
+#prazos{margin-bottom:6px}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (min-width:900px){#ficha{position:fixed;right:16px;top:84px;width:360px;max-height:calc(100vh - 220px)}}
+</style></head><body>
+<canvas id="c" aria-label="Leque com os futuros possíveis do preço"></canvas>
+<div id="topo"><div><h1 id="t">Sala de Previsão</h1><div id="valor">Carregando…</div><div id="sub"></div></div><a href="orbita.html">Estação</a></div>
+<div id="baixo"><div id="ficha" hidden></div><div class="fila" id="prazos"></div><div class="fila" id="moedas"></div></div>
+<script type="module">
+import * as T from './lib/cena.min.js';
+const $=i=>document.getElementById(i),par=new URLSearchParams(location.search),{abs,max,min,sqrt,sin,PI}=Math;
+const base=par.has('local')?'previsao/':'https://raw.githubusercontent.com/andersonsroberto-prog/robo-fantasma/previsoes/';
+const pega=u=>fetch(u+'?'+Math.floor(Date.now()/3e5)).then(r=>{if(!r.ok)throw r.status;return r.json()});
+const N=(x,d=0)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}),px=x=>x.toLocaleString('pt-BR',{minimumSignificantDigits:4,maximumSignificantDigits:x>=1e4?6:5}),pc=x=>x>=.995?'mais de 99%':x<.005?'menos de 1%':N(x*100)+'%',pq=x=>x>=.995?'>99%':x<.005?'<1%':N(x*100)+'%',ps=x=>(x<0?'−':'+')+N(abs(x)*100,1)+'%',hora=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const re=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});re.toneMapping=T.ACESFilmicToneMapping;
+const ce=new T.Scene();ce.background=new T.Color('#04070d');ce.fog=new T.FogExp2('#04070d',.012);
+const cam=new T.PerspectiveCamera(38,1,.1,300);
+const comp=new T.EffectComposer(re,new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4}));comp.addPass(new T.RenderPass(ce,cam));comp.addPass(new T.UnrealBloomPass(new T.Vector2(256,256),.32,.6,.9));comp.addPass(new T.OutputPass());
+const VERDE=new T.Color('#3fe0a0'),VERM=new T.Color('#ff5a4a'),AMAR=new T.Color('#ffd84a');
+// céu
+{const n=900,p=new Float32Array(n*3);for(let i=0;i<n;i++){const v=new T.Vector3().randomDirection().multiplyScalar(110+Math.random()*60);v.toArray(p,i*3)}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));ce.add(new T.Points(g,new T.PointsMaterial({color:'#9fb6cc',size:.35,transparent:true,opacity:.7,fog:false})))}
+const mundo=new T.Group();ce.add(mundo);let M='BTC',Z='24 horas',D={},capa=null,teste=null,placar=null,anda=0,U1={prog:{value:0},t:{value:0},den:{value:.15}},alto=8;
+const fanMat=()=>new T.ShaderMaterial({uniforms:U1,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+ vertexShader:'attribute vec3 cor;attribute float k,f;varying vec3 vc;varying float vk,vf;void main(){vc=cor;vk=k;vf=f;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform float prog,t,den;varying vec3 vc;varying float vk,vf;void main(){if(vk>prog)discard;float p=fract(t*.16+vf);float b=exp(-pow((vk-p)*26.,2.))*1.5;float ponta=exp(-pow((vk-prog)*30.,2.))*2.*step(prog,.999);gl_FragColor=vec4(vc*(den*(.35+.65*vk)+b*.8+ponta),1.);}'});
+function placa(txt,cor,x,y,z,esc=1,ancora=0){const c=document.createElement('canvas'),g=c.getContext('2d');g.font='800 44px Manrope,system-ui,sans-serif';const w=Math.ceil(g.measureText(txt).width)+28;c.width=w;c.height=64;g.font='800 44px Manrope,system-ui,sans-serif';g.textBaseline='middle';g.lineWidth=9;g.strokeStyle='#04070d';g.lineJoin='round';g.strokeText(txt,14,34);g.fillStyle=cor;g.fillText(txt,14,34);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const s=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthTest:false,fog:false}));s.scale.set(esc*w/64,esc,1);s.center.set(ancora,.5);s.position.set(x,y,z);s.renderOrder=9;return s}
+function monta(){const v=D[M]?.visoes[Z];mundo.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose?.()});mundo.clear();if(!v)return;
+ const estreito=innerWidth<innerHeight;alto=estreito?11:7;const L=6.4,FW=7.2,n=v.passos,vs=v.velas;
+ const ex0=max(...v.faixa.flat().map(abs),60)*1.3,ext=max(ex0,min(ex0*1.7,max(...vs.flatMap(x=>[abs(x[2]),abs(x[3])]))*1.02)),Y=b=>b/ext*alto/2,X=k=>FW*k/n;
+ // velas de verdade
+ const dx=L/vs.length,ge=new T.BoxGeometry(1,1,1),ma=new T.MeshBasicMaterial(),cor=new T.InstancedMesh(ge,ma,vs.length),pav=new T.InstancedMesh(ge,ma.clone(),vs.length),o=new T.Object3D(),kk=new T.Color();
+ vs.forEach((x,i)=>{const fora=max(abs(x[2]),abs(x[3]))>ext*1.08,[,a,h,l,f]=fora?[0,0,0,0,0]:x,px_=-L+dx*(i+.5),c=f>=a?'#d9e6ef':'#6c7f90';o.position.set(px_,(Y(a)+Y(f))/2,0);o.scale.set(fora?0:dx*.66,fora?0:max(.035,abs(Y(f)-Y(a))),fora?0:dx*.66);o.updateMatrix();cor.setMatrixAt(i,o.matrix);cor.setColorAt(i,kk.set(c));o.position.y=(Y(h)+Y(l))/2;o.scale.set(fora?0:dx*.12,fora?0:max(.03,Y(h)-Y(l)),fora?0:dx*.12);o.updateMatrix();pav.setMatrixAt(i,o.matrix);pav.setColorAt(i,kk)});mundo.add(cor,pav);
+ // leque
+ const C=v.caminhos,P=[],K=[],F=[],Q=[];C.forEach((l,i)=>{const z=((i*.61803)%1-.5)*2,fz=(i*.7548)%1,c=l.at(-1)>0?VERDE:VERM;let a=[0,0,0];for(let k=1;k<=n;k++){const b=[X(k),Y(l[k-1]),z*2.6*sqrt(k/n)];P.push(...a,...b);K.push((k-1)/n,k/n);F.push(fz,fz);Q.push(c.r,c.g,c.b,c.r,c.g,c.b);a=b}});
+ const g=new T.BufferGeometry(),at=(n_,a,s)=>g.setAttribute(n_,new T.BufferAttribute(new Float32Array(a),s));at('position',P,3);at('k',K,1);at('f',F,1);at('cor',Q,3);const fan=new T.LineSegments(g,fanMat());fan.frustumCulled=false;mundo.add(fan);
+ // faixa de 8 em cada 10 e o meio
+ const tubo=(j,c,r)=>{const pts=[new T.Vector3(0,0,0),...v.faixa.map((f,k)=>new T.Vector3(X(k+1),Y(f[j]),0))];const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),60,r,6),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(1.5)}));mundo.add(m)};tubo(2,'#ffffff',.035);tubo(0,'#ffd84a',.018);tubo(4,'#ffd84a',.018);
+ // onde os futuros terminam
+ const cx=26,h=Array(cx).fill(0),lo=min(...v.faixa.at(-1),0),hi=max(...v.faixa.at(-1),0),esp=(hi-lo)*.35+10,a0=lo-esp,b0=hi+esp;C.forEach(l=>{const i=Math.floor((l.at(-1)-a0)/(b0-a0)*cx);if(i>=0&&i<cx)h[i]++});const mh=max(...h,1),barras=new T.InstancedMesh(ge,new T.MeshBasicMaterial(),cx);h.forEach((q,i)=>{const m=a0+(i+.5)*(b0-a0)/cx,w=max(.001,q/mh*1.5);o.position.set(FW+.35+w/2,Y(m),0);o.scale.set(w,max(.02,(Y(b0)-Y(a0))/cx*.72),.1);o.updateMatrix();barras.setMatrixAt(i,o.matrix);barras.setColorAt(i,kk.copy(m>=0?VERDE:VERM))});mundo.add(barras);
+ // preço de agora e rótulos
+ const linha=new T.Mesh(ge,new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.35}));linha.position.set((FW-L)/2,0,0);linha.scale.set(L+FW,.014,.014);mundo.add(linha);
+ const fim=v.faixa.at(-1),e=estreito?.62:.42,ys=[fim[4],fim[2],fim[0]].map(Y);for(let i=1;i<3;i++)if(ys[i-1]-ys[i]<e*1.02)ys[i]=ys[i-1]-e*1.02;
+ mundo.add(placa(v.horas>4?hora(v.quando):'agora','#ffffff',-.12,Y(0)+e*.85,.2,e,1),...[fim[4],fim[2],fim[0]].map((b,i)=>placa(ps(b/1e4),i===1?'#ffffff':'#ffd84a',FW+.3,ys[i],.5,e,0)));
+ anda=par.has('parado')?1:0}
+function ficha(){const v=D[M]?.visoes[Z];if(!v)return;const k=v.kronos,r=v.replay,dif=k[0]-r[0],c=x=>x>=.5?'pos':'neg',tv=teste?.visoes?.[Z],tt=tv&&['estudo','conferencia'].map(p=>tv[p]).filter(Boolean),n=tt?.reduce((s,x)=>s+x.n,0),me=f=>tt.reduce((s,x)=>s+x[f]*x.n,0)/n,ao=placar?.placar?.[Z];
+ $('t').textContent=`${M}, daqui a ${Z}`;$('valor').textContent=px(v.preco);$('sub').innerHTML=`O Kronos vê <b class="${c(k[0])}">${pc(k[0])}</b> de chance de subir.`+(tt?` No teste, acertou a direção em <b>${pc(me('direcao'))}</b> das vezes.`:' O teste dele ainda está rodando.');
+ $('ficha').hidden=false;$('ficha').innerHTML=`<h2>Dá para confiar?</h2>${tt?`<div class="l"><span>Acertou a direção<small>${N(n)} previsões de 07/2024 a 12/2025</small></span><b>${N(me('direcao')*100,1)}%</b></div><div class="l"><span>Preço caiu dentro da faixa<small>o certo seria 80%</small></span><b>${N(me('faixa')*100,1)}%</b></div><div class="l"><span>Mesma conta para o replay<small>dentro da faixa dele</small></span><b>${N(me('faixa_replay')*100,1)}%</b></div>`:'<p>O teste com 10 moedas e um ano e meio de previsões ainda está rodando. Até sair o resultado, isto é só um desenho.</p>'}${ao?`<div class="l"><span>Placar ao vivo<small>uma previsão por dia e moeda</small></span><b>${ao.certo} de ${ao.n}</b></div>`:''}<h2>O que ele diz agora</h2><div class="l"><span>Replay<small>sem IA, só sorteio</small></span><b class="${c(r[0])}">${pc(r[0])} de subir</b></div><div class="l"><span>Kronos contra o replay<small>o "edge" do vídeo</small></span><b>${dif<0?'−':'+'}${N(abs(dif)*100)} pontos</b></div><div class="l"><span>Faixa do Kronos<small>8 de cada 10 futuros</small></span><b>${px(v.preco*(1+k[1]))} a ${px(v.preco*(1+k[5]))}</b></div><p>${N(D[M].desenhados??v.caminhos.length)} dos 1.000 futuros estão desenhados. Previsão feita com preços até ${hora(v.quando)}.</p>`}
+function botoes(){$('prazos').innerHTML=['24 horas','3 dias','7 dias'].map(z=>`<button data-z="${z}" aria-pressed="${z===Z}">${z}</button>`).join('');$('moedas').innerHTML=capa.moedas.map(m=>`<button data-m="${m.moeda}" aria-pressed="${m.moeda===M}">${m.moeda}<small>${m[Z]?pq(m[Z].p)+' sobe':'–'}</small></button>`).join('')}
+async function troca(m,z){M=m;Z=z;botoes();if(!D[m])try{D[m]=await pega(base+m+'.json')}catch(e){$('valor').textContent='Sem dados agora';return}if(M!==m||Z!==z)return;ficha();monta();$('moedas').querySelector('[aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'})}
+$('moedas').onclick=e=>{const b=e.target.closest('button');if(b)troca(b.dataset.m,Z)};$('prazos').onclick=e=>{const b=e.target.closest('button');if(b)troca(M,b.dataset.z)};
+// câmera: arrastar gira
+let az=-.5,el=.12,za=az,ze=el,sol=null;const cv=$('c');cv.onpointerdown=e=>{sol=[e.clientX,e.clientY,za,ze];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(sol){za=max(-1.35,min(1.2,sol[2]-(e.clientX-sol[0])*.006));ze=max(-.35,min(1.1,sol[3]+(e.clientY-sol[1])*.005))}};cv.onpointerup=cv.onpointercancel=()=>sol=null;
+let dpr=min(devicePixelRatio||1,2);function tam(){re.setPixelRatio(dpr);re.setSize(innerWidth,innerHeight,false);comp.setPixelRatio(dpr);comp.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight}
+let largo=innerWidth;addEventListener('resize',()=>{tam();if(abs(innerWidth-largo)>40){largo=innerWidth;monta()}});tam();
+const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;let ant=0,lentos=0;
+function quadro(t){const dt=min(.05,(t-ant)/1000||0);if(t-ant>48&&ant&&++lentos>40&&dpr>1){dpr=max(1,dpr-.35);lentos=0;tam()}ant=t;anda=calmo?1:min(1,anda+dt*.42);U1.prog.value=anda;U1.t.value=calmo?0:t/1000;
+ az+=(za-az)*min(1,dt*6);ze=ze;el+=(ze-el)*min(1,dt*6);const a=az+(calmo||sol?0:sin(t/5200)*.09);
+ const top=$('topo').getBoundingClientRect().bottom,fx=innerWidth>=900?innerHeight-120:$('ficha').hidden?innerHeight-130:$('ficha').getBoundingClientRect().top,livre=max(.25,(fx-top)/innerHeight),tg=Math.tan(cam.fov*PI/360),ca=abs(Math.cos(a)),d=max((7.9*ca+2.6*abs(sin(a)))/(tg*cam.aspect)*1.02,alto*.56/(tg*livre))+4*abs(sin(a));
+ const cx=1.15,off=(innerHeight/2-(top+fx)/2);cam.position.set(cx+d*sin(a)*Math.cos(el),d*sin(el),d*Math.cos(a)*Math.cos(el));cam.lookAt(cx,0,0);cam.setViewOffset(innerWidth,innerHeight,innerWidth>=900?180:0,off,innerWidth,innerHeight);cam.updateProjectionMatrix();comp.render();requestAnimationFrame(quadro)}
+requestAnimationFrame(quadro);globalThis.sala={troca,gira(a,e){za=az=a;ze=el=e},get D(){return D}};
+try{[capa,teste,placar]=await Promise.all([pega(base+'capa.json'),pega('kronos.json').catch(()=>null),pega('previsao/placar.json').catch(()=>null)]);const q=par.get('moeda');await troca(capa.moedas.some(m=>m.moeda===q)?q:'BTC',Z)}catch(e){$('valor').textContent='Previsão ainda não disponível';console.error(e)}
+</script></body></html>

@@ -148,3 +148,16 @@ def conferir(modelo, tok, velas, selos, selos_fut):
     o = auto_regressive_inference(tok, modelo, z, *s, CONTEXTO, len(selos_fut), T=1.0, top_k=1, top_p=1.0, sample_count=1)[0, -len(selos_fut):]
     m = futuros(modelo, tok, velas, selos, selos_fut, 3, guloso=True)
     return float(np.abs((m - (o * dp + med)) / dp).max())
+
+
+def conferir_sorteio(modelo, tok, velas, selos, selos_fut, quantos=40):
+    """Distância entre a média sorteada pelo programa original e a nossa, em erros-padrão. Perto de 0 a 2 é o esperado."""
+    from model.kronos import auto_regressive_inference
+    x = np.asarray(velas, dtype=np.float32)
+    med, dp = x.mean(0), x.std(0) + 1e-5
+    z = torch.from_numpy(np.clip((x - med) / dp, -5, 5))[None]
+    s = [torch.tensor(np.asarray(v, dtype=np.float32))[None] for v in (selos, selos_fut)]
+    torch.manual_seed(7)
+    o = auto_regressive_inference(tok, modelo, z, *s, CONTEXTO, len(selos_fut), T=1.0, top_k=0, top_p=.9, sample_count=quantos)[0, -1, 3] * dp[3] + med[3]
+    m = futuros(modelo, tok, velas, selos, selos_fut, 1000, 7)[:, -1, 3]
+    return float((o - m.mean()) / (m.std() / math.sqrt(quantos)))
