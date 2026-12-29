@@ -9,6 +9,7 @@ As ideias das 12 regras vêm do projeto Órbita 60 do Anderson. O que mudou aqui
 
 Tudo é recalculado do zero a partir dos candles fechados. Não existe ordem nem chave neste arquivo.
 """
+import bisect
 import json
 import math
 import os
@@ -117,38 +118,43 @@ def sinais(velas):
     return out
 
 
-def simular(velas, i, lado, dist, razao, fim, c=C):
-    """Entra na abertura do candle i. Sai no stop, no alvo ou na abertura do candle `fim`."""
-    e = velas[i][1] * (1 + lado * c.escorregao)
+def simular(base, i, lado, dist, razao, t_fim, c=C):
+    """Entra na abertura da hora i. Sai no stop, no alvo ou na abertura da hora `t_fim`.
+
+    A decisão usa o candle da regra (até 1 dia), mas stop e alvo são conferidos hora a hora.
+    """
+    e = base[i][1] * (1 + lado * c.escorregao)
     stop, alvo = e - lado * dist, e + lado * dist * razao
     qtd = min(c.capital * c.risco / dist, c.capital / e)
-    t = dict(lado=lado, entrada=e, stop=stop, alvo=alvo, qtd=qtd, desde=velas[i][0])
-    for j in range(i, len(velas)):
-        ts, o, h, l, f = velas[j][:5]
-        if j == fim:
+    t = dict(lado=lado, entrada=e, stop=stop, alvo=alvo, qtd=qtd, desde=base[i][0])
+    for j in range(i, len(base)):
+        ts, o, h, l = base[j][:4]
+        if t_fim is not None and ts >= t_fim:
             x, motivo = o * (1 - lado * c.escorregao), "prazo"
         elif lado * (o - stop) <= 0 and j > i:                       # abriu além do stop: sai no preço pior
             x, motivo = o * (1 - lado * c.escorregao_stop), "stop"
-        elif (l if lado > 0 else h) * lado <= stop * lado:           # stop e alvo no mesmo candle: vale o stop
+        elif (l if lado > 0 else h) * lado <= stop * lado:           # stop e alvo na mesma hora: vale o stop
             x, motivo = stop * (1 - lado * c.escorregao_stop), "stop"
         elif (h if lado > 0 else l) * lado >= alvo * lado:
             x, motivo = alvo, "alvo"
         else:
             continue
         custo = qtd * (e + x) * c.taxa
-        t.update(saida=x, ate=ts, j=j, motivo=motivo, custo=custo, res=qtd * lado * (x - e) - custo)
+        t.update(saida=x, ate=ts, fim=ts + (0 if motivo == "prazo" else H1), motivo=motivo, custo=custo, res=qtd * lado * (x - e) - custo)
         return t
     return t                                                         # continua aberta
 
 
-def operar(velas, sin, r, passo, inicio, c=C, travar=True, rotulo=""):
+def operar(velas, sin, r, passo, inicio, base=None, c=C, travar=True, rotulo=""):
     """A vida de um robô desde `inicio`. Devolve operações, gêmeas sorteadas, posição e situação."""
     _, _, _, m_stop, m_alvo, prazo = REGRAS[r]
-    n, ops, gem = len(velas), [], []
-    pos = gpos = pend = None
+    base = velas if base is None else base
+    onde = {v[0]: k for k, v in enumerate(base)}
+    n, ops, gem, tempos = len(velas), [], [], [v[0] for v in velas]
+    pos = pend = None
     soma = topo = 0.0
     recusas, ultima_recusa, estado, saindo = 0, None, "procurando", False
-    i = next((k for k in range(AQUECE - 1, n) if velas[k][0] + passo >= inicio), n)
+    i = max(AQUECE - 1, bisect.bisect_left(tempos, inicio - passo))
     while i < n:
         s, atr = sin[i][0][r], sin[i][1]
         if travar and soma - topo <= -c.trava_total * c.capital:
@@ -163,25 +169,29 @@ def operar(velas, sin, r, passo, inicio, c=C, travar=True, rotulo=""):
             recusas, ultima_recusa = recusas + 1, i
             i += 1
             continue
-        if i + 1 >= n:
-            pend = dict(lado=s, dist=dist, alvo=dist * m_alvo / m_stop)
-            break
-        fim = next((k + 1 for k in range(i + 1, min(n, i + 1 + prazo)) if sin[k][0][r] == -s or k - i >= prazo), None)
-        t = simular(velas, i + 1, s, dist, m_alvo / m_stop, fim, c)
-        g = simular(velas, i + 1, s if sorteio(f"{rotulo}{REGRAS[r][0]}|{velas[i][0]}") < .5 else -s, dist, m_alvo / m_stop, fim, c)
-        o = simular(velas, i + 1, -s, dist, m_alvo / m_stop, fim, c)
+        k0 = onde.get(tempos[i] + passo)
+        if k0 is None:
+            if i + 1 >= n:
+                pend = dict(lado=s, dist=dist, alvo=dist * m_alvo / m_stop)
+                break
+            i += 1                                                   # falha na sequência de preços
+            continue
+        t_fim = next((tempos[k] + passo for k in range(i + 1, min(n, i + 1 + prazo)) if sin[k][0][r] == -s or k - i >= prazo), None)
+        t, o = (simular(base, k0, x, dist, m_alvo / m_stop, t_fim, c) for x in (s, -s))
+        gem.append(t if sorteio(f"{rotulo}{REGRAS[r][0]}|{tempos[i]}") < .5 else o)
         t["oposto"] = o.get("res")
-        gem.append(g)
         if "res" not in t:
-            pos, saindo = t, fim == n
+            pos, saindo = t, t_fim is not None
             break
         ops.append(t)
         soma += t["res"]
         topo = max(topo, soma)
-        i = t["j"] + c.pausa
+        i = bisect.bisect_right(tempos, t["ate"]) - 1 + c.pausa
+        if t["ate"] >= tempos[-1] + passo:                           # saiu dentro do candle que ainda está aberto
+            i = n + 1
     if estado != "oficina":
         estado = ("saindo" if saindo else "comprado" if pos["lado"] > 0 else "vendido") if pos else "entrando" if pend \
-            else "pausa" if ops and ops[-1]["j"] + c.pausa > n - 1 else "segurou" if ultima_recusa == n - 1 else "procurando"
+            else "pausa" if ops and i > n else "segurou" if ultima_recusa == n - 1 else "procurando"
     return dict(ops=ops, gemeas=gem, pos=pos, pend=pend, estado=estado, recusas=recusas)
 
 
@@ -216,8 +226,12 @@ def medir(ops, de, ate):
 
 
 def escolher(tempos):
-    """O tempo de candle sai só do estudo. A conferência não participa da escolha."""
-    return max(tempos, key=lambda k: tempos[k]["estudo"]["vence"] or 0)
+    """O tempo de candle sai só do estudo, pelo lucro. A conferência não participa da escolha.
+
+    A primeira rodada (29/12/2026) escolhia pela parte dos sorteios vencidos e pegava tempos que perdiam
+    dinheiro. O critério de aprovação abaixo é o mesmo de antes; naquela rodada nenhuma regra passou.
+    """
+    return max(tempos, key=lambda k: tempos[k]["estudo"]["resultado"])
 
 
 def aprovado(x):
@@ -243,7 +257,7 @@ def pesquisar(base, tempos=TEMPOS, periodos=None):
             v = agrupar(serie, minutos)
             sin = sinais(v)
             for r in range(len(REGRAS)):
-                ops[r] += operar(v, sin, r, minutos * 60000, pr[0][1], travar=False, rotulo=m)["ops"]
+                ops[r] += operar(v, sin, r, minutos * 60000, pr[0][1], serie, travar=False, rotulo=m)["ops"]
         for r in range(len(REGRAS)):
             x = tab[r]["tempos"][str(minutos)] = {n: medir(ops[r], a, b) for n, a, b in pr}
             print(f"{nome:8} {REGRAS[r][0]:10}", " | ".join(f"{n[:5]} {x[n]['resultado']:9.0f} ops {x[n]['operacoes']:5} acerto {x[n]['acerto']} custos {x[n]['custos']:7.0f} vence {x[n]['vence']}" for n, _, _ in pr), flush=True)
@@ -321,7 +335,7 @@ def ao_vivo(ler=okx.ler, agora=None):
         for r, (nome, *_1) in enumerate(REGRAS):
             q = tempos[r]
             passo = q * 60000
-            x = operar(grupos[m, q], sin[m, q], r, passo, inicio, rotulo=m)
+            x = operar(grupos[m, q], sin[m, q], r, passo, inicio, base[m], rotulo=m)
             rid = f"{m}{r + 1:02d}"
             res = sum(t["res"] for t in x["ops"])
             pos, pend = x["pos"], x["pend"]
@@ -331,11 +345,11 @@ def ao_vivo(ler=okx.ler, agora=None):
                 ganhas=sum(t["res"] > 0 for t in x["ops"]), custos=round(sum(t["custo"] for t in x["ops"]), 2), recusas=x["recusas"],
                 pos=pos and {k: arred(pos[k]) if k != "desde" else pos[k] for k in ("lado", "entrada", "stop", "alvo", "qtd", "desde")},
                 pend=pend and {k: arred(v) for k, v in pend.items()},
-                ultimas=[dict(lado=t["lado"], entrada=arred(t["entrada"]), saida=arred(t["saida"]), motivo=t["motivo"], res=round(t["res"], 2), ate=t["ate"] + (passo if t["motivo"] != "prazo" else 0)) for t in x["ops"][-6:]]))
+                ultimas=[dict(lado=t["lado"], entrada=arred(t["entrada"]), saida=arred(t["saida"]), motivo=t["motivo"], res=round(t["res"], 2), ate=t["fim"]) for t in x["ops"][-6:]]))
             for t in x["ops"] + ([pos] if pos else []):
                 eventos.append(dict(t=t["desde"], id=rid, tipo="entrou", lado=t["lado"], preco=arred(t["entrada"])))
                 if "res" in t:
-                    eventos.append(dict(t=t["ate"] + (passo if t["motivo"] != "prazo" else 0), id=rid, tipo="saiu", lado=t["lado"], preco=arred(t["saida"]), motivo=t["motivo"], res=round(t["res"], 2)))
+                    eventos.append(dict(t=t["fim"], id=rid, tipo="saiu", lado=t["lado"], preco=arred(t["saida"]), motivo=t["motivo"], res=round(t["res"], 2)))
             frota.append((m, x["ops"] + ([pos] if pos else [])))
             acaso.append((m, x["gemeas"]))
     precos = {m: {v[0]: v[4] for v in s} for m, s in base.items()}

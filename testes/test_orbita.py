@@ -19,7 +19,7 @@ def velas(n, semente, vol=0.012, deriva=None):
 
 def todas(v, c=O.C, **k):
     sin = O.sinais(v)
-    return [O.operar(v, sin, r, H1, v[0][0], c, travar=False, rotulo="X", **k) for r in range(12)]
+    return [O.operar(v, sin, r, H1, v[0][0], None, c, travar=False, rotulo="X", **k) for r in range(12)]
 
 
 def test_sem_custo_o_acaso_nao_ganha():
@@ -67,6 +67,21 @@ def test_risco_por_operacao():
             assert abs(t["entrada"] - t["stop"]) >= 2 * O.C.taxa * t["entrada"] / O.C.custo_max * .98
 
 
+def test_candle_grande_com_stop_por_hora():
+    v = velas(6000, 17)
+    g = O.agrupar(v, 240)
+    s = O.sinais(g)
+    n = 0
+    for r in range(12):
+        x = O.operar(g, s, r, 4 * H1, v[0][0], v, travar=False, rotulo="X")
+        for a, b in zip(x["ops"], x["ops"][1:]):
+            assert a["ate"] <= b["desde"] and a["desde"] % (4 * H1) == v[0][0] % (4 * H1)
+        n += len(x["ops"])
+        y = O.operar(O.agrupar(v[:5001], 240), s, r, 4 * H1, v[0][0], v[:5001], travar=False, rotulo="X")
+        assert x["ops"][:max(0, len(y["ops"]) - 1)] == y["ops"][:-1]
+    assert n > 300
+
+
 def test_curva_termina_no_resultado():
     v = velas(900, 11)
     xs = todas(v)
@@ -106,7 +121,7 @@ def test_oficina():
     c = O.Config(taxa=.004, custo_max=99)
     v = velas(4000, 21)
     s = O.sinais(v)
-    x = [O.operar(v, s, r, H1, v[0][0], c) for r in range(12)]
+    x = [O.operar(v, s, r, H1, v[0][0], None, c) for r in range(12)]
     assert any(a["estado"] == "oficina" for a in x)
     assert all(sum(t["res"] for t in a["ops"]) > -.5 * c.capital for a in x)
 
