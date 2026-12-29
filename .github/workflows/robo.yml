@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:                                  # roda também quando o código muda
     branches: [main]
-    paths-ignore: ["docs/**", "inicio.txt", "README.md", "pesquisa.py", "testes/**"]
+    paths-ignore: ["docs/**", "inicio.txt", "README.md", "pesquisa.py", "orbita.py", "testes/**", ".github/workflows/orbita_pesquisa.yml"]
 permissions:
   contents: write
 concurrency: robo

@@ -30,8 +30,8 @@ def ler(caminho, **par):
     raise RuntimeError(f"OKX não respondeu em {caminho}: {erro}")
 
 
-def candles(moeda, desde, ate=None, ler=ler, bar="4H", pausa=0.12):
-    """Candles já fechados, do mais antigo para o mais novo: [ts, abertura, máx, mín, fech]."""
+def candles(moeda, desde, ate=None, ler=ler, bar="4H", pausa=0.12, volume=False):
+    """Candles já fechados, do mais antigo para o mais novo: [ts, abertura, máx, mín, fech] e, se pedido, o volume na moeda."""
     achados, cursor = {}, ate or int(time.time() * 1000) + H4
     while cursor > desde:
         lote = ler("/api/v5/market/history-candles" if ate else "/api/v5/market/candles",
@@ -42,7 +42,7 @@ def candles(moeda, desde, ate=None, ler=ler, bar="4H", pausa=0.12):
             break
         for v in lote:
             if v[8] == "1" and int(v[0]) >= desde:     # v[8] = 1: candle fechado
-                achados[int(v[0])] = [int(v[0])] + [float(x) for x in v[1:5]]
+                achados[int(v[0])] = [int(v[0])] + [float(x) for x in v[1:5]] + ([float(v[6])] if volume else [])
         novo = min(int(v[0]) for v in lote)
         if novo >= cursor:
             break

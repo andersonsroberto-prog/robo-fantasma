@@ -1,0 +1,20 @@
+name: Pesquisa da Órbita
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: pesquisa-orbita
+jobs:
+  pesquisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python testes/test_orbita.py
+      - run: python -u orbita.py pesquisa
+      - run: |
+          git config user.name "robo" && git config user.email "robo@users.noreply.github.com"
+          git add docs/orbita_pesquisa.json && git commit -m "Resultado da pesquisa da Órbita"
+          git pull --rebase && git push
