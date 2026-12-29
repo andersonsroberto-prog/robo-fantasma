@@ -81,8 +81,10 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - Regras lentas: das 9, só o Momento de 28 dias passou no estudo e em 2025. Na prova de 2026 fez +0,6% e venceu 48% dos sorteios. Reprovada.
 - 2026 já foi usado nessa prova. Daqui em diante, o teste limpo é o preço que ainda vai acontecer.
 - Bybit Demo: recusa os servidores do GitHub e do ChatGPT. Funcionaria num computador ligado o tempo todo, numa rede que ela aceite.
-
 - Esquadrão Momento no ar às 11h38 de Fortaleza: 10 robôs, um por moeda, com a mesma regra do teste e sem ajuste. Conta fantasma, 90 dias, comparado com uma frota que entra nas mesmas horas e sorteia o lado.
+
+- Kronos (IA de candles): 16.390 previsões em 10 moedas, de 07/2024 a 12/2025. Acertou a direção em 51,1% (24 horas), 51,6% (3 dias) e 49,1% (7 dias). A faixa dele, que deveria conter 80% dos preços, conteve 31%, 38% e 45%; a do replay, que é só sorteio, conteve 82%, 80% e 80%. As 6 regras perderam no estudo. Reprovado, e 2026 não foi usado. Fica na Sala de Previsão como desenho, com o placar à vista.
+- Auditor de risco, Advogado do contra e Relatório das 7h no ar.
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 
