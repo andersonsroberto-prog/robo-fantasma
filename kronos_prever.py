@@ -14,14 +14,14 @@ VISOES = {"24 horas": (1, 488, 24), "3 dias": (4, 494, 18), "7 dias": (24, 505, 
 FUTUROS = 200
 
 
-def juntar(s, h):
-    """Candles de 1 h agrupados em h horas, sem grupos incompletos."""
-    if h == 1:
+def juntar(s, h, base=1):
+    """Candles de `base` horas agrupados em h horas, sem grupos incompletos."""
+    if h == base:
         return s
     g = {}
     for v in s:
         g.setdefault(v[0] - v[0] % (h * H1), []).append(v)
-    return [[t, x[0][1], max(v[2] for v in x), min(v[3] for v in x), x[-1][4], sum(v[5] for v in x)] for t, x in sorted(g.items()) if len(x) == h]
+    return [[t, x[0][1], max(v[2] for v in x), min(v[3] for v in x), x[-1][4], sum(v[5] for v in x)] for t, x in sorted(g.items()) if len(x) == h // base]
 
 
 def selo(t):

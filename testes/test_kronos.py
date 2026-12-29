@@ -59,6 +59,16 @@ def test_previsao_so_usa_candles_fechados():
         assert V.entrada(d, h * H, 24 * 40, 5, quando) is None
 
 
+def test_placar_confere_so_o_que_venceu():
+    import kronos_vivo as L
+    x = lambda q, p: dict(moeda="BTC", prazo="24 horas", quando=q, horas=1, passos=24, preco=100.0, p=p, baixo=-.02, alto=.02, real=None)
+    l = [x(T0, .7), x(T0 + DIA, .3), x(T0 + 2 * DIA, .7)]
+    precos = {"BTC": {T0 + 23 * L.H1: 101.0, T0 + 47 * L.H1: 105.0}}
+    L.conferir(l, precos, T0 + 2 * DIA + L.H1)
+    assert [a["real"] for a in l] == [.01, .05, None]
+    assert L.resumo_placar(l) == {"24 horas": dict(n=2, certo=1, faixa=1)}
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):
