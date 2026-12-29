@@ -174,7 +174,8 @@ def contra(dados, orb, diario, fund, pesq):
             a.append((2, f"Outras {len(mesmo[s]) - 1} moedas estão {'compradas' if s > 0 else 'vendidas'} também. Se uma virar, a maioria vira junto."))
         fracas = sorted({x["robo"] for x in xs if (v := vence.get(x["robo"])) is not None and v < .6})
         if fracas:
-            a.append((1, f"{' e '.join(fracas[:2])}: venceu {pct(min(vence[n] for n in fracas), 0)} dos sorteios no estudo, quase cara ou coroa."))
+            pior = min(fracas, key=vence.get)
+            a.append((1, f"A regra {pior} venceu só {pct(vence[pior], 0)} dos sorteios no estudo, {'pior que' if vence[pior] < .45 else 'quase'} cara ou coroa."))
         a.sort(key=lambda x: -x[0])
         out.append(dict(moeda=m, lado=s, robos=len(xs), nomes=sorted({x["robo"] for x in xs}), valor=round(valor, 2), res=round(res, 2), stop=perto["stop"], folga=round(perto["folga"], 4) if perto["folga"] is not None else None,
                         peso=sum(p for p, _ in a), contra=[t for _, t in a[:4]]))
