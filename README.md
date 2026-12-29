@@ -89,4 +89,12 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 
+**Combinado para quando houver um PC ligado o tempo todo:**
+
+1. Central de comando em tela cheia: estação, Sala de Previsão e Relatório das 7h, com os robôs rodando no próprio PC.
+2. MetaTrader 5 em conta demo da Pepperstone, com a estação lendo a conta direto da corretora.
+3. Testar as regras no ouro (XAUUSD) com a mesma régua das criptos. Robô fantasma só se alguma passar.
+4. Treinar uma versão do Kronos só com cripto e fazer a prova única em 2026, que está guardado para isso.
+5. Risco de no máximo 1% por operação e stop gravado na corretora.
+
 **Dinheiro de verdade:** só entra em discussão se uma regra passar no critério e também ganhar com folga ao vivo.
