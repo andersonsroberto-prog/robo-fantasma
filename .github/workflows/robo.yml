@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }            # quem esperou na fila parte da última rodada, não do código de quando foi chamado
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - id: vez

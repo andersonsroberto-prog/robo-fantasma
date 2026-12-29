@@ -44,10 +44,11 @@ table{width:100%;border-collapse:collapse}th,td{padding:11px 0;border-top:1px so
 h3{font-size:16px;font-weight:800;margin:22px 0 8px}#robo h3:first-child{margin-top:0}
 </style>
 <style>
-#pesq table{font-size:15px}#pesq td,#pesq th{padding:10px 0 10px 8px}#pesq td:first-child,#pesq th:first-child{padding-left:0}#pesq tr.ok td:first-child{font-weight:800}#pesq .tag{display:inline-block;background:var(--slab);color:var(--on);border-radius:4px;padding:0 7px;font-size:13px;font-weight:800}#pesq p{margin-top:12px}
+#pesq table{font-size:15px}#pesq td,#pesq th{padding:10px 0 10px 8px}#pesq td:first-child,#pesq th:first-child{padding-left:0}#pesq tr.ok td:first-child{font-weight:800}#pesq .tag{display:inline-block;background:var(--slab);color:var(--on);border-radius:4px;padding:0 7px;font-size:13px;font-weight:800}#pesq p{margin-top:12px}#esq th+th,#esq td+td{padding-left:14px}#esq table{margin-top:12px}#esq table+p{margin-top:12px}
 </style>
 <section id="comp-sec" hidden><h2>Competição ao vivo</h2><table><thead><tr><th>Candle</th><th>Resultado</th><th>Oper.</th><th>Sorteios</th></tr></thead><tbody id="vivo"></tbody></table><p class="mut" id="vivo-nota" style="margin-top:12px"></p></section>
 <section id="pesq"><h2>Pesquisador</h2><div id="pesq-corpo"><p>Testando a mesma regra em seis tempos de candle. O resultado aparece aqui quando terminar.</p></div></section>
+<section id="esq" hidden><h2>Esquadrão Momento ao vivo</h2><div id="esq-corpo"></div></section>
 <section id="novas" hidden><h2>Regras novas</h2><div id="novas-corpo"></div></section>
 <section><div class="cab"><h2>Operações</h2><span class="seg"><button id="r-tendencia" aria-pressed="true">Tendência</button><button id="r-acaso" aria-pressed="false">Acaso</button></span></div><div id="robo"></div></section>
 <section><h2>Demo da OKX</h2><div id="demo"></div></section>
@@ -103,6 +104,10 @@ const ro=new ResizeObserver(graf);ro.observe($('g'));carrega();setInterval(carre
 pega('pesquisa').then(pesquisa).catch(()=>{});
 pega('passado').then(()=>$('fonte').hidden=false).catch(()=>{});
 }
+// esquadrão Momento
+fetch('orbita.json?'+Date.now()).then(r=>r.json()).then(d=>{const m=d.momento;if(!m)return;const N=(x,k)=>Math.abs(x).toLocaleString('pt-BR',{minimumFractionDigits:k,maximumFractionDigits:k}),U=x=>(x<0?'−':x>0?'+':'')+'US$\u00a0'+N(x,2),t=m.robos.reduce((s,r)=>s+r.fechado+r.aberto,0),q=new Date(m.decide),
+ fala=r=>r.pos?(r.pos.lado>0?'comprado':'vendido'):r.estado==='espera'?'esperando a virada':r.lado_semana?'entra '+(r.lado_semana>0?'comprado':'vendido')+' às '+new Date((Math.floor(d.fechou/864e5)+1)*864e5).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'procurando';
+ document.getElementById('esq-corpo').innerHTML=`<p><b>${U(t)}</b> em 10 contas de US$ 1.000,00 fictícios. A frota sorteada está em ${U(m.sorteada)}.</p><table><thead><tr><th>Moeda</th><th>28 dias</th><th>Resultado</th></tr></thead><tbody>${m.robos.map(r=>`<tr><td><b>${r.moeda}</b><br><span class="mut">${fala(r)}</span></td><td class="${r.forca<0?'neg':''}">${r.forca<0?'−':'+'}${N(r.forca*100,1)}%</td><td class="${r.fechado+r.aberto<0?'neg':''}">${r.ops||r.pos?U(r.fechado+r.aberto):'–'}</td></tr>`).join('')}</tbody></table><p class="mut">Decide de novo em ${q.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}. A regra passou de 2021 a 2025, mas não na prova de 2026: está em teste, só com dinheiro fictício.</p>`;document.getElementById('esq').hidden=false}).catch(()=>{});
 // regras novas e a prova única de 2026
 Promise.all(['regras_novas','prova_2026'].map(n=>fetch(n+'.json?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null))).then(([r,f])=>{if(!r)return;
  const pc=x=>(x<0?'−':'+')+Math.abs(x*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%',v=x=>x==null?'':x>.99?'99%':Math.round(x*100)+'%',cel=(x,c)=>`<td class="${x.resultado<0?'neg':''}">${pc(x.resultado/c)}<br><span class="mut" style="white-space:nowrap">vence ${v(x.vence)}</span></td>`;

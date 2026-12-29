@@ -48,7 +48,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 
 | Página | O que mostra |
 |---|---|
-| `docs/orbita.html` | Órbita 60: estação espacial 3D com os 60 robôs |
+| `docs/orbita.html` | Órbita 60: estação espacial 3D com os 60 robôs e o Esquadrão Momento |
 | `docs/predio.html` | Prédio 3D com a Tendência, o Acaso e o radar das 10 moedas |
 | `docs/index.html` | Números, pesquisas e regras novas |
 
@@ -56,6 +56,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 |---|---|
 | `motor.py`, `rodada.py` | Tendência e Acaso |
 | `orbita.py` | Os 60 robôs: 12 regras em 5 moedas, uma conta de US$ 1.000 fictícios cada |
+| `momento.py` | Esquadrão Momento: 10 robôs ao vivo com a regra de 28 dias, um por moeda |
 | `pesquisa.py` | A regra da Tendência em seis tempos de candle |
 | `pesquisa_nova.py` | As 9 regras lentas e a prova única de 2026 |
 | `demo_okx.py` | Ligação com a demo da OKX |
@@ -76,6 +77,8 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - 2026 já foi usado nessa prova. Daqui em diante, o teste limpo é o preço que ainda vai acontecer.
 - Bybit Demo: recusa os servidores do GitHub e do ChatGPT. Funcionaria num computador ligado o tempo todo, numa rede que ela aceite.
 
-**Próximo passo proposto:** 10 robôs com o Momento de 28 dias ao vivo na estação, um por moeda, em conta fantasma por 90 dias.
+- Esquadrão Momento no ar às 11h38 de Fortaleza: 10 robôs, um por moeda, com a mesma regra do teste e sem ajuste. Conta fantasma, 90 dias, comparado com uma frota que entra nas mesmas horas e sorteia o lado.
+
+**Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 
 **Dinheiro de verdade:** só entra em discussão se uma regra passar no critério e também ganhar com folga ao vivo.
