@@ -69,6 +69,21 @@ def test_placar_confere_so_o_que_venceu():
     assert L.resumo_placar(l) == {"24 horas": dict(n=2, certo=1, faixa=1)}
 
 
+def test_certeza_segura_pelo_prazo():
+    import kronos_certeza as C
+    d = [[T0 + k * DIA] for k in range(10)]
+    por = {T0 + (k + 1) * DIA: [0, 0, p] for k, p in enumerate([.5, .96, .5, .5, .5, .6, .03, .97, .5, .5])}
+    assert C.alvo(d, por, 3) == [0, 1, 1, 1, 0, 0, -1, 1, 1, 1]
+    assert C.alvo(d, por, 1) == [0, 1, 0, 0, 0, 0, -1, 1, 0, 0]
+    b = mundo(3, 6 * 510)
+    prev = previsoes(b, 1, random.Random(1))
+    for m in prev:
+        for x in prev[m]["3 dias"]:
+            x[K.P] = .99 if x[K.P] > .5 else .01
+    r = C.avaliar(b, prev, PR)
+    assert r["regras"][0]["aprovado"] and r["acertos"]["3 dias"]["todas"]["0.95"]["certo"] == 1
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

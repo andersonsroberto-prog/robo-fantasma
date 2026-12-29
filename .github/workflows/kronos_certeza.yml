@@ -1,0 +1,21 @@
+name: Kronos com certeza
+on: workflow_dispatch
+permissions:
+  contents: write
+  actions: read
+jobs:
+  avaliar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { path: previsoes, pattern: "previsao-*", run-id: "52557680661", github-token: "${{ github.token }}" }   # as previsões do teste de 29/12/2026
+      - run: python -u kronos_certeza.py previsoes
+      - run: |
+          git config user.name "robo" && git config user.email "robo@users.noreply.github.com"
+          git add docs && git diff --cached --quiet || git commit -m "Kronos só com certeza: resultado"
+          git pull --rebase && git push
