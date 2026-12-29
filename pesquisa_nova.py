@@ -176,5 +176,33 @@ def principal():
     print("aprovadas:", [x["nome"] for x in r if x["aprovado"]] or "nenhuma")
 
 
+def prova_final():
+    """Prova única com 2026, guardado desde o começo. Régua escrita antes de rodar, igual à de 2025:
+    lucro acima de zero e pelo menos 80% dos sorteios vencidos. Vale só para a regra que passou."""
+    from concurrent.futures import ThreadPoolExecutor
+    from pesquisa import ler_com_limite
+    from rodada import ms
+    arq = os.path.join(O.AQUI, "docs", "prova_2026.json")
+    if os.path.exists(arq):
+        raise SystemExit("A prova de 2026 já foi feita. Repetir com outra regra estragaria o teste.")
+    de, ate = ms("2026-01-01"), ms("2026-12-28")
+    with ThreadPoolExecutor(5) as ex:
+        base = dict(zip(okx.MOEDAS, ex.map(lambda m: okx.candles(m, ms("2025-09-01"), ate, ler_com_limite, "4H", 0, True), okx.MOEDAS)))
+    ds = {m: diario(s) for m, s in base.items()}
+    alvo = momento(28)(ds)
+    ops = financiar([dict(t, moeda=m) for m in ds for t in segurar(ds[m], base[m], alvo[m], de)])
+    x = O.medir(ops, de, ate)
+    por = {m: round(sum(t["res"] for t in ops if t["moeda"] == m), 1) for m in ds}
+    lado = {n: round(sum(t["res"] for t in ops if t["lado"] == v), 1) for n, v in (("compras", 1), ("vendas", -1))}
+    mes = {}
+    for t in ops:
+        k = time.strftime("%m", time.gmtime(t["ate"] / 1000))
+        mes[k] = round(mes.get(k, 0) + t["res"], 1)
+    out = dict(regra="Momento de 28 dias", feito=int(time.time() * 1000), capital=O.C.capital * len(ds), **x, passou=x["resultado"] > 0 and (x["vence"] or 0) >= O.VENCE_CONFERENCIA,
+               moedas=por, lados=lado, meses=dict(sorted(mes.items())))
+    json.dump(out, open(arq, "w", encoding="utf-8"), ensure_ascii=False)
+    print("PROVA", json.dumps(out, ensure_ascii=False))
+
+
 if __name__ == "__main__":
-    principal()
+    prova_final() if "final" in sys.argv[1:] else principal()
