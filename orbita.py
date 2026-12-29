@@ -352,6 +352,9 @@ def ao_vivo(ler=okx.ler, agora=None):
                     eventos.append(dict(t=t["fim"], id=rid, tipo="saiu", lado=t["lado"], preco=arred(t["saida"]), motivo=t["motivo"], res=round(t["res"], 2)))
             frota.append((m, x["ops"] + ([pos] if pos else [])))
             acaso.append((m, x["gemeas"]))
+    import momento
+    esquadrao, novos = momento.ao_vivo(ler, agora)
+    eventos += novos
     precos = {m: {v[0]: v[4] for v in s} for m, s in base.items()}
     prim = inicio - inicio % H1
     cf, ca = (curva(l, precos, prim, ultimo) if ultimo >= prim else [] for l in (frota, acaso))
@@ -362,10 +365,11 @@ def ao_vivo(ler=okx.ler, agora=None):
         atualizado=agora, inicio=inicio, fechou=ultimo + H1, meta_dias=META_DIAS, capital=C.capital, risco=C.risco, trava=C.trava_total, taxa=C.taxa,
         regras=[dict(nome=n, tipo=t, texto=d, stop=a, alvo=b, prazo=z, minutos=tempos[k], aprovado=pesq["regras"][k]["aprovado"]) for k, (n, t, d, a, b, z) in enumerate(REGRAS)],
         moedas=[dict(moeda=m, preco=s[-1][4], var24=round(s[-1][4] / s[-25][4] - 1, 4), velas=[[v[0]] + [arred(x) for x in v[1:5]] for v in s[-36:]]) for m, s in base.items()],
-        robos=robos, eventos=sorted(eventos, key=lambda e: (e["t"], e["id"]))[-60:], curva=[[horas[k], cf[k], ca[k]] for k in idx]))
+        momento=esquadrao, robos=robos, eventos=sorted(eventos, key=lambda e: (e["t"], e["id"]))[-60:], curva=[[horas[k], cf[k], ca[k]] for k in idx]))
     est = {}
     for r in robos:
         est[r["estado"]] = est.get(r["estado"], 0) + 1
+    print("Momento:", {r["moeda"]: (r["estado"], r["forca"]) for r in esquadrao["robos"]})
     print("Órbita:", est, "resultado", round(sum(r["fechado"] + r["aberto"] for r in robos), 2), "acaso", ca[-1] if ca else 0)
 
 

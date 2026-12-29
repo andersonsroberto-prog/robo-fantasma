@@ -106,29 +106,43 @@ CANDIDATAS = [
 ]
 
 
-def segurar(d, base, alvo, inicio, c=O.C):
-    """Mantém o lado enquanto a regra mandar, com stop a 3 ATR. Depois do stop, espera a regra mudar."""
+def segurar(d, base, alvo, inicio, c=O.C, vivo=False):
+    """Mantém o lado enquanto a regra mandar, com stop a 3 ATR. Depois do stop, espera a regra mudar.
+
+    Na pesquisa devolve as operações. Ao vivo devolve também a posição aberta e a situação do robô.
+    """
     onde = {v[0]: k for k, v in enumerate(base)}
     ops, i, n = [], 20, len(d)
-    while i < n - 1:
+    pos = pend = None
+    estado = "procurando"
+    while i < (n if vivo else n - 1):
         s = alvo[i]
         if not s or d[i][0] + DIA < inicio:
             i += 1
             continue
         k = next((k for k in range(i + 1, n) if alvo[k] != s), None)
-        k0 = onde.get(d[i][0] + DIA)
+        k0, dist = onde.get(d[i][0] + DIA), 3 * atr(d, i)
+        if k0 is None and vivo and i == n - 1:
+            pend, estado = dict(lado=s, dist=dist), "saindo" if pos else "entrando"   # virada: sai e entra na mesma abertura
+            break
         if k0 is not None:
-            # quem ainda está aberto no fim dos preços é fechado ali: descartar jogaria fora justo as que estão ganhando
-            dist, t_fim = 3 * atr(d, i), min(d[k][0] + DIA if k is not None else base[-1][0], base[-1][0])
+            # na pesquisa, quem ainda está aberto no fim dos preços é fechado ali: descartar jogaria fora justo as que estão ganhando
+            t_fim = d[k][0] + DIA if k is not None else None
+            if not vivo:
+                t_fim = min(t_fim or base[-1][0], base[-1][0])
             t, o = (O.simular(base, k0, x, dist, 1e9, t_fim, c) for x in (s, -s))
             t["oposto"] = o.get("res")
             t["dias_oposto"] = (o.get("ate", 0) - o["desde"]) / DIA
+            t["gemea"] = o
             if "res" in t:
                 ops.append(t)
+                estado = "espera" if k is None else "procurando"
+            elif vivo:
+                pos, estado = t, "saindo" if t_fim is not None else "comprado" if s > 0 else "vendido"
         if k is None:
             break
         i = k
-    return ops
+    return dict(ops=ops, pos=pos, pend=pend, estado=estado) if vivo else ops
 
 
 def financiar(ops):
