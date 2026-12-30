@@ -60,6 +60,8 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `orbita.py` | Os 60 robôs: 12 regras em 5 moedas, uma conta de US$ 1.000 fictícios cada |
 | `momento.py` | Esquadrão Momento: 10 robôs ao vivo com a regra de 28 dias, um por moeda |
 | `ouro.py`, `repique_vivo.py` | Robô do ouro ao vivo: só compra no recuo, regra congelada em 30/12/2026, e a mesma regra no passado |
+| `cacador.py`, `cacador_vivo.py`, `cacador_teste.py` | Caçador: nota de 0 a 10 para cada entrada, varredura de hora em hora em 42 ativos e o teste da nota |
+| `ajuste.py` | Ordem no ajuste do dia anterior, regra do vídeo de investidor.tubiare |
 | `pesquisa.py` | A regra da Tendência em seis tempos de candle |
 | `pesquisa_nova.py` | As 9 regras lentas e a prova única de 2026 |
 | `repique.py`, `repique_limite.py`, `repique_ouro.py`, `repique_stop.py` | Venda no repique: a mercado, com ordem limite, o ouro contra horas sorteadas e o tamanho do stop |
@@ -96,6 +98,9 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 
 - 30/12/2026: entra no ar o robô do ouro (`ouro.py`), no cofre da estação. Compra limite na MA28 de 1h com 1D e 4h em alta, stop de 1,5 ATR de 4h, alvo em 2 vezes o risco, custos da Pepperstone, preço do contrato XAU-USDT da OKX. No passado a regra exata fez +152,90 em 56 operações no contrato (desde 04/2025) e +394,40 em 157 no XAUT (desde 07/2022). Ao lado roda "sem esperar o recuo", que compra na hora: no passado ganhou mais no total (+273,60 e +495,10), com o dobro de operações e queda maior (88 contra 40 e 130 contra 88). Se a espera não ganhar dela ao vivo, o que presta é a tendência. O preço que ainda vai acontecer é o teste limpo.
 
+- Ordem no ajuste do dia anterior (vídeo de investidor.tubiare, mini índice, alvo e stop de 0,5%), levada para o ouro, BTC e ETH: reprovada. Ouro em token desde 07/2022: 668 operações, −277 em US$ 1.000 com custo da Pepperstone e −109 sem custo. BTC −1.181 e ETH −1.018 de 2021 a 2025, quase tudo custo (+34 e +154 sem custo). O mini índice do vídeo não foi conferido: faltam os preços da B3.
+- **Caçador** (ideia do Anderson: só entradas perfeitas). Nota escrita antes do teste, 20 criptos. Entradas de nota 9 ou 10: 230 de 2021 a 2024, 39,1% de acerto, +234,36, vence 95,2% dos sorteios; 60 em 2025, 40,0%, +81,71, vence 75,2%. **Não aprovada por pouco:** a conferência pedia 80%. Foi a única faixa com lucro nos dois períodos (por entrada, sem fila: nota 3 a 6, −0,06 e −0,42 risco; 7 e 8, −0,06 e −0,12; 9 e 10, +0,13 e +0,15). As de nota alta vencem 96,5% e 96,9% das escolhas ao acaso entre as mesmas entradas. Pior queda no estudo: 231, quase igual ao lucro. A marca "lado certo da média de 4 horas" saiu sempre verdadeira na confirmação e não separa nada; a que mais separou foi o candle de confirmação forte. A nota fica congelada assim. Ao vivo desde 30/12/2026 em `docs/cacador.html`, com uma conta para as notas 9 e 10 e outra para o resto. A prova de 2026 das criptos não foi usada.
+
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 
 **Combinado para quando houver um PC ligado o tempo todo:**
@@ -104,6 +109,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 2. MetaTrader 5 em conta demo da Pepperstone, com a estação lendo a conta direto da corretora.
 3. Testar as regras no ouro (XAUUSD) com a mesma régua das criptos, começando pela compra no recuo com o ouro de antes de 2022. Robô fantasma só se alguma passar.
 4. Treinar uma versão do Kronos só com cripto e fazer a prova única em 2026, que está guardado para isso.
-5. Risco de no máximo 1% por operação e stop gravado na corretora.
+5. Conferir a ordem no ajuste no mini índice, com os preços da B3 pelo MetaTrader de uma corretora brasileira.
+6. Risco de no máximo 1% por operação e stop gravado na corretora.
 
 **Dinheiro de verdade:** só entra em discussão se uma regra passar no critério e também ganhar com folga ao vivo.

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Caçador</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Caçador"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#04080b">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#0a1118;--luz:#ffd84a;--mut:#b6c3cf;--pos:#7dffc0;--neg:#ff9d94}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden;background:#04080b;color:#fff;font:500 15px/1.45 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button,a{font-family:inherit;cursor:pointer}
+#topo{position:fixed;inset:0 0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;text-shadow:0 1px 8px #000a}
+h1{font-size:15px;font-weight:700;line-height:1.2;margin:0}#valor{font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.02em}#sub{font-size:14px;color:#dbe4ec;line-height:1.4;max-width:34ch}
+#topo a{pointer-events:auto;flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:10px;background:var(--luz);color:var(--ink);font-weight:800;text-decoration:none;text-shadow:none}
+#baixo{position:fixed;inset:auto 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom));pointer-events:none;background:linear-gradient(#04080b00,#04080be6 60px)}#baixo>*{pointer-events:auto}
+#ficha{margin:0 12px 10px;background:#0b141af2;border-radius:16px;padding:14px 16px;max-height:36vh;overflow-y:auto;overscroll-behavior:contain}
+.l{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #ffffff1c}.l:first-child{border:0;padding-top:0}.l small{display:block;color:var(--mut);font-size:13px}.l span{flex:1}.l b{flex:none;font-weight:800;text-align:right;white-space:nowrap}
+#ficha h2{font-size:16px;font-weight:800;margin:14px 0 2px}#ficha h2:first-child{margin-top:0}#ficha h2+.l{border:0}#ficha p{margin:4px 0 6px;color:var(--mut);font-size:14px}.pos{color:var(--pos)}.neg{color:var(--neg)}
+.marca{display:flex;gap:10px;padding:5px 0;font-size:14px}.marca i{flex:none;width:22px;font-style:normal;font-weight:800;text-align:center}.marca.nao{color:var(--mut)}
+#fila{display:flex;gap:6px;padding:0 12px;overflow-x:auto;scrollbar-width:none}#fila::-webkit-scrollbar{display:none}
+#fila button{flex:0 0 auto;min-height:44px;padding:0 13px;border-radius:10px;border:0;background:#0d1a20;color:#fff;font-weight:700;font-size:14px;line-height:1.15}#fila small{display:block;font-size:12px;font-weight:500;color:var(--mut)}#fila button[aria-pressed=true]{background:var(--luz);color:var(--ink)}#fila button[aria-pressed=true] small{color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (min-width:900px){#ficha{position:fixed;right:16px;top:84px;width:360px;max-height:calc(100vh - 180px)}}
+</style></head><body>
+<canvas id="c" role="img" aria-label="Radar com os ativos. Quanto mais perto do centro, mais perto de uma entrada."></canvas>
+<div id="topo"><div><h1 id="t">Caçador</h1><div id="valor">Carregando…</div><div id="sub"></div></div><a href="orbita.html">Estação</a></div>
+<div id="baixo"><div id="ficha" hidden></div><div id="fila"></div></div>
+<script type="module">
+import * as T from './lib/cena.min.js';
+const $=i=>document.getElementById(i),par=new URLSearchParams(location.search),{abs,max,min,sin,cos,PI,hypot,exp}=Math;
+const pega=u=>fetch(u+'?'+Math.floor(Date.now()/6e4)).then(r=>{if(!r.ok)throw r.status;return r.json()});
+const E=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),N=(x,d=0)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}),px=x=>x.toLocaleString('pt-BR',{minimumSignificantDigits:4,maximumSignificantDigits:x>=1e4?6:5}),U=x=>(x<0?'−':x>0?'+':'')+'US$\u00a0'+N(abs(x),2),cls=x=>x<0?'neg':x>0?'pos':'';
+const hora=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),dia=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+const METAL={XAU:'Ouro',XAG:'Prata'},nome=n=>METAL[n]||n,ZONA={confirmou:1.7,encostou:3.6,chegando:5.4,tendencia:7.3,fora:9.6};
+const DIZ={confirmou:'entrada confirmada',encostou:'encostou na média',chegando:'chegando na média',tendencia:'na tendência, longe da média',fora:'sem tendência alinhada'};
+const VERDE='#36e39a',VERM='#ff5747',CINZA='#5f7684',OURO='#ffd84a';
+let D=null,TE=null,sel=null,P=[];
+const re=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});re.toneMapping=T.ACESFilmicToneMapping;
+const ce=new T.Scene();ce.background=new T.Color('#04080b');const cam=new T.PerspectiveCamera(38,1,.1,400);
+const comp=new T.EffectComposer(re,new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4}));comp.addPass(new T.RenderPass(ce,cam));comp.addPass(new T.UnrealBloomPass(new T.Vector2(256,256),.45,.6,.85));comp.addPass(new T.OutputPass());
+{const n=800,p=new Float32Array(n*3);for(let i=0;i<n;i++)new T.Vector3().randomDirection().multiplyScalar(120+Math.random()*60).toArray(p,i*3);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));ce.add(new T.Points(g,new T.PointsMaterial({color:'#8fb5c0',size:.4,transparent:true,opacity:.6})))}
+const VEL=.85,un={t:{value:0}};
+const piso=new T.Mesh(new T.CircleGeometry(11,128),new T.ShaderMaterial({uniforms:un,transparent:true,vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform float t;varying vec2 p;float an(float r,float a,float w){return exp(-pow((r-a)/w,2.));}
+void main(){float r=length(p),a=atan(-p.y,p.x),d=mod(t*${VEL}-a,6.28318);float feixe=exp(-d*1.5)*.55+exp(-d*26.)*1.1;
+float aro=an(r,2.65,.03)+an(r,4.5,.03)+an(r,6.35,.03)+an(r,8.4,.03)+an(r,10.9,.07)*2.2;
+float k=abs(fract(a/6.28318*12.+.5)-.5)/12.*6.28318*r;float raio=exp(-pow(k/.022,2.))*step(2.65,r)*.3;
+float tick=step(10.35,r)*step(abs(fract(a/6.28318*72.+.5)-.5)/72.*6.28318*r,.028)*.8;
+vec3 c=vec3(.004,.02,.022)+vec3(.12,.95,.62)*(feixe*(.35+.65*smoothstep(0.,3.,r))*.5+aro*.42+raio+tick)+vec3(1.,.75,.15)*exp(-pow(r/1.5,2.))*.35;gl_FragColor=vec4(c,1.);}`}));
+piso.rotation.x=-PI/2;ce.add(piso);
+const base=new T.Mesh(new T.CylinderGeometry(11.25,10.4,.5,96,1),new T.MeshBasicMaterial({color:'#0a1a1d'}));base.position.y=-.29;ce.add(base);
+const aroE=new T.Mesh(new T.TorusGeometry(11.12,.07,8,160),new T.MeshBasicMaterial({color:new T.Color('#2fd99a').multiplyScalar(1.3)}));aroE.rotation.x=PI/2;ce.add(aroE);
+const alvo=new T.Group();for(const [r,w] of[[.95,.045],[.55,.03]]){const m=new T.Mesh(new T.TorusGeometry(r,w,8,64),new T.MeshBasicMaterial({color:new T.Color(OURO).multiplyScalar(1.7)}));m.rotation.x=PI/2;alvo.add(m)}alvo.position.y=.12;ce.add(alvo);
+function placa(txt,cor,esc,claro){const c=document.createElement('canvas'),g=c.getContext('2d'),f='800 46px Manrope,system-ui,sans-serif';g.font=f;const w=Math.ceil(g.measureText(txt).width)+30;c.width=w;c.height=66;g.font=f;g.textBaseline='middle';g.lineWidth=10;g.lineJoin='round';g.strokeStyle='#04080b';g.strokeText(txt,15,35);g.fillStyle=cor;g.fillText(txt,15,35);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const s=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthTest:false,opacity:claro?1:.8}));s.scale.set(esc*w/66,esc,1);s.renderOrder=5;return s}
+const pinos=new T.Group(),nomes=new T.Group(),zonas=new T.Group();ce.add(pinos,nomes,zonas);
+const mira=new T.Mesh(new T.TorusGeometry(.62,.05,8,48),new T.MeshBasicMaterial({color:new T.Color('#ffffff').multiplyScalar(1.6)}));mira.rotation.x=PI/2;mira.visible=false;ce.add(mira);
+const limpa=g=>{g.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose?.()});g.clear()};
+const retrato=()=>innerWidth<innerHeight;
+function monta(){limpa(pinos);limpa(nomes);limpa(zonas);P=[];const g={};D.ativos.forEach(x=>(g[x.estagio]??=[]).push(x));const k=retrato()?1.35:1;
+ Object.entries(g).forEach(([e,l],j)=>l.forEach((x,i)=>{const vivo=e!=='fora',a=(i+.35)/l.length*2*PI+j*1.1+.4,r=ZONA[e]+(l.length>8?(i%2?.45:-.45):0),h=.25+x.nota*.24,cor=vivo?(x.lado<0?VERM:VERDE):CINZA,X=r*cos(a),Z=r*sin(a);
+  const pi=new T.Mesh(new T.CylinderGeometry(.05,.09,h,10),new T.MeshBasicMaterial({color:new T.Color(cor).multiplyScalar(.7)}));pi.position.set(X,h/2,Z);const b=new T.Mesh(new T.SphereGeometry(vivo?.3:.17,20,14),new T.MeshBasicMaterial({color:cor}));b.position.set(X,h+.1,Z);pinos.add(pi,b);
+  const s=placa(nome(x.nome),vivo?'#ffffff':'#9fb2be',(vivo?.95:.62)*k,vivo);s.position.set(X,h+(vivo?1:.65),Z);s.visible=vivo;nomes.add(s);P.push({x,a:((a%(2*PI))+2*PI)%(2*PI),b,s,vivo,cor:new T.Color(cor),pos:new T.Vector3(X,h+.1,Z)})}));
+ pinta()}
+function pinta(){P.forEach(p=>p.s.visible=p.vivo||p.x.ativo===sel);const p=P.find(p=>p.x.ativo===sel);mira.visible=!!p;if(p)mira.position.set(p.pos.x,.12,p.pos.z)}
+const mk=(v,i)=>`<div class="marca ${v?'':'nao'}"><i class="${v?'pos':v===0?'neg':''}" aria-label="${v?'sim':v===0?'não':'esperando'}">${v?'✓':v===0?'✕':'…'}</i><span>${E(D.nomes[i])}</span></div>`;
+const L=(a,b)=>`<div class="l"><span>${a}</span><b>${b}</b></div>`;
+const linha=t=>L(`${E(nome(t.nome))}, ${t.lado<0?'venda':'compra'}<small>nota ${t.nota}, ${t.aberta?`entrou ${dia(t.desde)}, ${hora(t.desde)}`:`saiu no ${t.motivo}, ${dia(t.ate)}`}</small>`,`<span class="${cls(t.res)}">${U(t.res)}</span>`);
+function fichaGeral(){const a=D.contas.perfeitas,b=D.contas.outras,tot=c=>c.fechado+c.aberto,q=c=>c.ops||c.abertas.length?`<span class="${cls(tot(c))}">${U(tot(c))}</span>`:'–',sb=c=>`${c.ops} fechadas${c.ops?`, ${c.ganhas} no lucro`:''}${c.abertas.length?`, ${c.abertas.length} abertas`:''}`;
+ const g=TE?.['Cripto, Bybit'],te=g&&['estudo','conferencia'].map(p=>g['por_nota_'+p].grupos);
+ return `<p style="margin-top:0">Quanto mais perto do centro, mais perto de uma entrada. <b class="neg">Vermelho</b> procura venda, <b class="pos">verde</b> procura compra e cinza está fora.</p><h2>Placar ao vivo</h2>${L(`Entradas quase perfeitas<small>nota 9 ou 10. ${sb(a)}</small>`,q(a))}${L(`As outras<small>nota até 8. ${sb(b)}</small>`,q(b))}<p>Duas contas de US$ ${N(D.capital)} fictícios, desde ${dia(D.inicio)}. Se a nota presta, a primeira ganha da segunda.</p>${[...a.abertas,...b.abertas].length?`<h2>Abertas</h2>${[...a.abertas,...b.abertas].map(linha).join('')}`:''}${[...a.ultimas,...b.ultimas].length?`<h2>Últimas</h2>${[...a.ultimas,...b.ultimas].sort((x,y)=>y.ate-x.ate).slice(0,8).map(linha).join('')}`:''}${te?`<h2>Nota maior acertou mais no passado?</h2><p>20 criptos. Acima de ${N(100/3,0)}% de acerto já empata, antes dos custos.</p>${Object.keys(te[0]).map(k=>{const [x,y]=te.map(t=>t[k]),z=v=>v.n?N(v.acerto*100)+'%':'–';return L(`Nota ${k}<small>${N(x.n)} entradas de 2021 a 2024, ${N(y.n)} em 2025</small>`,`${z(x)} e ${z(y)}`)}).join('')}`:''}`}
+function ficha(){const x=D.ativos.find(x=>x.ativo===sel),n=e=>D.ativos.filter(x=>x.estagio===e);
+ if(!x){const c=n('confirmou'),pf=c.filter(x=>x.nota>=D.perfeita),e=n('encostou'),ch=n('chegando');$('t').textContent=`Caçador, ${hora(D.fechou)}`;$('valor').textContent=pf.length?`${nome(pf[0].nome)}: nota ${pf[0].nota}`:c.length?`${c.length} ${c.length>1?'entradas, nenhuma perfeita':'entrada, sem nota 9'}`:'Nada perfeito agora';$('sub').textContent=`${D.ativos.length} ativos varridos. `+(e.length?`${e.length>1?`${e.length} encostaram`:'1 encostou'} na média: ${e.slice(0,3).map(x=>nome(x.nome)).join(', ')}.`:ch.length?`${ch.length>1?`${ch.length} estão`:'1 está'} chegando: ${ch.slice(0,3).map(x=>nome(x.nome)).join(', ')}.`:'Nenhum perto da média.');$('ficha').innerHTML=fichaGeral()}
+ else{const t=D.ops.find(t=>t.aberta&&t.ativo===sel),pend=x.pontos.filter(v=>v==null).length;$('t').textContent=nome(x.nome);$('valor').textContent=px(x.preco);$('sub').innerHTML=`${x.estagio==='fora'?'Sem lado definido':x.lado<0?'Procurando <b class="neg">venda</b>':'Procurando <b class="pos">compra</b>'}: ${DIZ[x.estagio]}.`;
+ $('ficha').innerHTML=(t?`<h2>${t.lado<0?'Vendido':'Comprado'} a ${px(t.entrada)}</h2>${L('Resultado aberto',`<span class="${cls(t.res)}">${U(t.res)}</span>`)}${L('Stop',px(t.stop))}${L('Alvo',px(t.alvo))}`:'')+`<h2>Nota ${x.nota} de 10</h2>${pend?`<p>As ${pend} marcas com reticências só aparecem quando o preço volta à média e é recusado.</p>`:''}${L('Média de 28, no 1 hora',px(x.media))}${x.pontos.map(mk).join('')}`}
+ $('ficha').hidden=false;$('ficha').scrollTop=0}
+function fila(){$('fila').innerHTML=`<button data-a="" aria-pressed="${!sel}">Resumo<small>placar</small></button>`+D.ativos.map(x=>`<button data-a="${E(x.ativo)}" aria-pressed="${x.ativo===sel}">${E(nome(x.nome))}<small>nota ${x.nota}</small></button>`).join('')}
+function escolhe(a){sel=a||null;ficha();fila();pinta();$('fila').querySelector('[aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'})}
+$('fila').onclick=e=>{const b=e.target.closest('button');if(b)escolhe(b.dataset.a)};
+let az=.5,el=.85,za=az,ze=el,sol=null,andou=0;const cv=$('c'),v3=new T.Vector3();cv.onpointerdown=e=>{sol=[e.clientX,e.clientY,za,ze];andou=0;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(sol){andou=max(andou,hypot(e.clientX-sol[0],e.clientY-sol[1]));za=sol[2]-(e.clientX-sol[0])*.006;ze=max(.18,min(1.35,sol[3]+(e.clientY-sol[1])*.005))}};
+cv.onpointerup=e=>{if(sol&&andou<8&&P.length){let m=null,d=46;P.forEach(p=>{v3.copy(p.pos).project(cam);const q=hypot((v3.x+1)/2*innerWidth-e.clientX,(1-v3.y)/2*innerHeight-e.clientY)+(p.vivo?0:12);if(q<d){d=q;m=p}});escolhe(m?m.x.ativo:null)}sol=null};cv.onpointercancel=()=>sol=null;
+let dpr=min(devicePixelRatio||1,2),pe=retrato();function tam(){re.setPixelRatio(dpr);re.setSize(innerWidth,innerHeight,false);comp.setPixelRatio(dpr);comp.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight}addEventListener('resize',()=>{tam();if(D&&pe!==retrato()){pe=retrato();monta()}});tam();
+const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches,cen=new T.Vector3(),foco=new T.Vector3();let ant=0,lentos=0,zd=null,tt=0;
+function quadro(t){const dt=min(.05,(t-ant)/1000||0);if(t-ant>48&&ant&&++lentos>40&&dpr>1){dpr=max(1,dpr-.35);lentos=0;tam()}ant=t;if(!calmo)tt+=dt;un.t.value=tt;alvo.rotation.y=tt*.4;alvo.scale.setScalar(1+sin(tt*2.2)*.05);
+ if(!sol&&!calmo)za+=dt*.045;az+=(za-az)*min(1,dt*6);el+=(ze-el)*min(1,dt*6);
+ P.forEach(p=>{const d=((tt*VEL-p.a)%(2*PI)+2*PI)%(2*PI),b=(p.vivo?.75:.45)+exp(-d*1.5)*(p.vivo?1.7:.9)+(p.x.estagio==='confirmou'?.6+sin(tt*5)*.5:0);p.b.material.color.copy(p.cor).multiplyScalar(b);p.b.scale.setScalar(1+exp(-d*3)*.35)});if(mira.visible)mira.scale.setScalar(1+sin(tt*4)*.12);
+ const s=P.find(p=>p.x.ativo===sel),top=$('topo').getBoundingClientRect().bottom,fx=innerWidth>=900?innerHeight-90:$('ficha').hidden?innerHeight-80:$('ficha').getBoundingClientRect().top,livre=max(.22,(fx-top)/innerHeight),tg=Math.tan(cam.fov*PI/360),d=max(11.6/(tg*cam.aspect),(11.6*sin(el)+2.2)/(tg*livre))*(s?.62:1);zd=zd==null||calmo?d:zd+(d-zd)*min(1,dt*4);
+ foco.set(s?s.pos.x:0,.6,s?s.pos.z:0);cen.lerp(foco,calmo?1:min(1,dt*4));cam.position.set(cen.x+zd*sin(az)*cos(el),cen.y+zd*sin(el),cen.z+zd*cos(az)*cos(el));cam.lookAt(cen);cam.setViewOffset(innerWidth,innerHeight,innerWidth>=900?180:0,innerHeight/2-(top+fx)/2,innerWidth,innerHeight);cam.updateProjectionMatrix();comp.render();requestAnimationFrame(quadro)}
+async function carrega(prim){const d=await pega('cacador.json');if(D&&d.atualizado===D.atualizado)return;D=d;if(sel&&!D.ativos.some(x=>x.ativo===sel))sel=null;await document.fonts?.load('800 46px Manrope').catch(()=>{});monta();if(prim&&par.get('ativo'))sel=D.ativos.find(x=>x.nome===par.get('ativo'))?.ativo||null;ficha();fila();pinta()}
+requestAnimationFrame(quadro);globalThis.cacador={escolhe,gira(a,e){za=az=a;ze=el=e},get D(){return D}};
+TE=await pega('cacador_teste.json').catch(()=>null);try{await carrega(true);setInterval(()=>carrega().catch(()=>{}),6e4)}catch(e){$('valor').textContent='Primeira varredura a caminho';$('sub').textContent='Volte em alguns minutos.';console.error(e)}
+</script></body></html>
