@@ -73,11 +73,20 @@ def marcar(m):
     return dict(lado=x, estagio=e, pontos=p, nota=sum(k or 0 for k in p), falta=round(falta, 2))
 
 
+def trilha(m, dias=7, passo=4):
+    """O caminho dos últimos 7 dias, em oscilações diárias do próprio ativo: todos saem do zero e dá para comparar. É desenho, não entra na nota."""
+    s, md = m.s, m.md[-1]
+    if not md or len(s) <= dias * 24:
+        return None
+    p = [v[4] for v in s[-1 - dias * 24:]]
+    return [round((x - p[0]) / md[2], 2) for x in p[::passo]]
+
+
 def resumo(t, nome, ativo, fim):
     d = t["risco"] / t["qtd"]
     return dict(ativo=ativo, nome=nome, lado=t["lado"], nota=t["nota"], pontos=t["pontos"], sinal=t["sinal"], desde=t["desde"], entrada=t["entrada"], qtd=t["qtd"],
                 stop=t["entrada"] - t["lado"] * d, alvo=t["entrada"] + 2 * t["lado"] * d, res=round(t["res"], 2), oposto=round(t["oposto"], 2),
-                aberta=t["ate"] >= fim, ate=None if t["ate"] >= fim else U.saiu(t), motivo=None if t["ate"] >= fim else t["motivo"])
+                agito=t["agito"], largo=t["largo"], aberta=t["ate"] >= fim, ate=None if t["ate"] >= fim else U.saiu(t), motivo=None if t["ate"] >= fim else t["motivo"])
 
 
 def analisar(ativo, s, desde):
@@ -87,7 +96,7 @@ def analisar(ativo, s, desde):
     f[-1].append(0.0)
     ops = [resumo(t, nome, ativo, fim) for t in C.entradas(f, custo_de(nome)) if t["sinal"] >= desde]
     e = marcar(m)
-    return e and dict(ativo=ativo, nome=nome, preco=O.arred(s[-1][4]), media=O.arred(m.m28[-1]), fechou=fim, **e), ops
+    return e and dict(ativo=ativo, nome=nome, preco=O.arred(s[-1][4]), media=O.arred(m.m28[-1]), fechou=fim, trilha=trilha(m), **e), ops, {v[0] + H1: d for v, d in zip(s, m.dia)} if nome == "BTC" else None
 
 
 def conta(ops, serve):
@@ -133,8 +142,10 @@ def rodada(ler=None, agora=None):
     if len(certos) < .5 * len(base["ativos"]):
         raise RuntimeError(f"caçador: só {len(certos)} de {len(base['ativos'])} ativos responderam")
     ops = {(t["ativo"], t["sinal"]): t for t in antes["ops"]}
-    for _, novas in certos.values():
+    btc = next((b for _, _, b in certos.values() if b), {})
+    for _, novas, _ in certos.values():
         for t in novas:
+            t["btc"] = btc.get(t["sinal"] + H1)                                          # lado do diário do Bitcoin naquela hora: é pergunta do Crítico, não entra na nota
             k = (t["ativo"], t["sinal"])
             if k not in ops or ops[k]["aberta"]:                                         # operação fechada não muda mais
                 ops[k] = t

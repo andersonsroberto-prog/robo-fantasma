@@ -69,7 +69,7 @@ def responder(ops, btc):
         bando = sum(o["lado"] == t["lado"] and t["sinal"] - o["sinal"] < DIA for o in ops[max(0, k - 200):k])
         hora, dia = t["sinal"] // H1 % 24, time.gmtime(t["sinal"] / 1000).tm_wday
         t["q"] = [int(bool(x)) for x in t["pontos"][3:10] + [t["nota"] >= C.PERFEITA, t["lado"] > 0, hora < 8, 8 <= hora < 16, dia >= 5, t["agito"],
-                                                            btc.get(fecha, 0) == t["lado"], ultima and ultima["r"] < 0, bando >= 2, t["largo"]]]
+                                                            (t["btc"] if t.get("btc") is not None else btc.get(fecha, 0)) == t["lado"], ultima and ultima["r"] < 0, bando >= 2, t["largo"]]]
     return ops
 
 
@@ -211,8 +211,9 @@ def comparar(ops, semente=1):
     for nome, T in (("post", DoPost), ("nosso", Evolutor)):
         tr = T(semente)
         out[nome] = dict(balanco(viver(ops, tr), g), diario=tr.diario, filtros=[frase(f) for f in tr.filtros])
-        if nome == "nosso" and tr.desafiante:
-            out[nome]["desafiante"] = frase(tr.desafiante)
+        if nome == "nosso":
+            so = lambda f: dict(q=f["q"], exige=f["exige"], regra=frase(f))
+            out[nome].update(vigor=[so(f) for f in tr.filtros], prova=so(tr.desafiante) if tr.desafiante else None)
     return out
 
 
@@ -226,7 +227,28 @@ def do_cacador(base, btc_nome="BTC"):
     return responder(ops, {v[0] + H1: d for v, d in zip(base[btc_nome], mapa.dia)})
 
 
+def publicar(ops):
+    r = comparar(ops)
+    pistas = criticar(ops, np.random.default_rng(1))
+    print(len(ops), "entradas, média", round(float(np.mean([t["r"] for t in ops])), 3))
+    for k, v in r.items():
+        print(k, json.dumps(v, ensure_ascii=False))
+    for p in pistas:
+        print(f"   {PERGUNTAS[p['q']][0]:34}", {k: p[k] for k in ("sim", "nao", "n_sim", "n_nao", "certeza")})
+    with open(os.path.join(AQUI, "docs", "aprendiz_teste.json"), "w", encoding="utf-8") as f:
+        json.dump(dict(feito=int(time.time() * 1000), perguntas=[list(p) for p in PERGUNTAS], entradas=len(ops), de=ops[0]["sinal"], traders=r, pistas=pistas), f, ensure_ascii=False)
+
+
+def passado():
+    """As entradas de 2021 a 2025 já respondidas, para refazer a conta sem baixar os preços de novo."""
+    with open(os.path.join(AQUI, "docs", "aprendiz_passado.json")) as f:
+        d = json.load(f)
+    return [dict(zip(d["campos"], x)) for x in d["ops"]]
+
+
 def principal():
+    if "refaz" in sys.argv[1:]:
+        return publicar(passado())
     from concurrent.futures import ThreadPoolExecutor
     import okx
     from cacador_teste import MAIS
@@ -237,15 +259,7 @@ def principal():
         base = dict(zip(moedas, ex.map(lambda m: okx.candles(m, ms("2020-11-01"), ate, ler_com_limite, "1H", 0, True), moedas)))
     ops = do_cacador({m: s for m, s in base.items() if len(s) > 24 * 200})
     ops = [t for t in ops if t["ate"] + H1 < ate]
-    r = comparar(ops)
-    pistas = criticar(ops, np.random.default_rng(1))
-    print(len(ops), "entradas, média", round(float(np.mean([t["r"] for t in ops])), 3))
-    for k, v in r.items():
-        print(k, json.dumps(v, ensure_ascii=False))
-    for p in pistas:
-        print(f"   {PERGUNTAS[p['q']][0]:34}", {k: p[k] for k in ("sim", "nao", "n_sim", "n_nao", "certeza")})
-    saida = dict(feito=int(time.time() * 1000), perguntas=[list(p) for p in PERGUNTAS], entradas=len(ops), de=ops[0]["sinal"], traders=r, pistas=pistas)
-    json.dump(saida, open(os.path.join(AQUI, "docs", "aprendiz_teste.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    publicar(ops)
     campos = ("ativo", "sinal", "desde", "ate", "lado", "nota", "r", "q")
     json.dump(dict(campos=campos, ops=[[t[c] for c in campos] for t in ops]), open(os.path.join(AQUI, "docs", "aprendiz_passado.json"), "w"), separators=(",", ":"))
 
