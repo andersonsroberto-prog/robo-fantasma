@@ -61,7 +61,8 @@ def posicao(s, i, x, lado, e, dist, custo, limite=True, razao=2, c=O.C):
     return None
 
 
-def limite(s, inicio, custo):
+def limite(s, inicio, custo, largura=1.0, alvo=None):
+    """`largura`: stop em ATRs de 4 h. `alvo`: distância do alvo em ATRs; sem ele, vale 2 vezes o stop."""
     m = R.media([v[4] for v in s], 28)
     dia, h4, at = R.lado_maior(s, 24, True), R.lado_maior(s, 4, False), atr4(s)
     ops, ld, lh, a, livre = [], 0, 0, None, inicio
@@ -76,7 +77,7 @@ def limite(s, inicio, custo):
             continue
         if x * ((s[i][2] if x < 0 else s[i][3]) - e) >= 0:                 # tem de passar da ordem, não só encostar
             continue
-        t, o = (posicao(s, i, x, y, e, a, custo) for y in (x, -x))
+        t, o = (posicao(s, i, x, y, e, a * largura, custo, razao=alvo / largura if alvo else 2) for y in (x, -x))
         if t:
             t["oposto"] = o and o["res"]
             ops.append(t)
