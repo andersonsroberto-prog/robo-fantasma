@@ -61,6 +61,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `momento.py` | Esquadrão Momento: 10 robôs ao vivo com a regra de 28 dias, um por moeda |
 | `pesquisa.py` | A regra da Tendência em seis tempos de candle |
 | `pesquisa_nova.py` | As 9 regras lentas e a prova única de 2026 |
+| `repique.py` | Venda no repique: tendência no 1D e 4h, falha na MA28 de 1h |
 | `virada.py` | Virada do estocástico com IFR, com e sem parcial no alvo |
 | `diretoria.py` | Auditor de risco, Advogado do contra e Relatório das 7h |
 | `kronos_motor.py`, `kronos_vivo.py` | Kronos (modelo de IA para candles, licença MIT) rodando ao vivo a cada 4 horas; os leques ficam no ramo `previsoes` |
@@ -88,6 +89,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - Kronos só com quase certeza (ideia do Anderson: entrar quando 95% ou mais dos futuros apontam para o mesmo lado): com 99% de certeza, acertou 51,6% de 2.065 previsões de 24 horas; no XRP, 45,6% de 206. As 3 regras perderam nos dois períodos ou empataram. Reprovado.
 - Auditor de risco, Advogado do contra e Relatório das 7h no ar.
 - Virada do estocástico com IFR (inspirada nas entrevistas de José Mograbi; os parâmetros são nossos). Semanal: +3,4% de 2021 a 2024 e −0,6% em 2025, venceu 94% dos sorteios. Diário: +5,3% e +0,9%, mas venceu só 3%. Nenhuma das 4 versões passou, e 2026 não foi usado. O que ficou: vender metade em 2 vezes o risco e subir o stop para a entrada cortou a pior queda de 2021 a 2024 em 41% (semanal) e 53% (diário), abrindo mão de 23% e 18% do lucro. Testar essa gestão nas próximas regras.
+- Venda no repique (desenho que o Anderson marcou no ouro): 1D e 4h em baixa, subida até a MA28 de 1h, falha. A regra reconheceu as quedas de 29 e 30/12 no ouro. Em 10 criptos com alvo de 2 para 1: 37,8% de 537 vendas em 2021 a 2024 (−0,5%) e 32,8% de 119 em 2025 (−1,2%). No ouro: 4 de 14 desde 04/2025, com a taxa comendo 31% do risco de cada operação, porque o stop fica muito perto. As 2 saídas foram reprovadas, e 2026 não foi usado nas criptos.
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 
