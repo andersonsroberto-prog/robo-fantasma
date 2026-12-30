@@ -61,7 +61,7 @@ def posicao(s, i, x, lado, e, dist, custo, limite=True, razao=2, c=O.C):
     return None
 
 
-def limite(s, inicio, custo, largura=1.0, alvo=None):
+def limite(s, inicio, custo, largura=1.0, alvo=None, lados=(1, -1)):
     """`largura`: stop em ATRs de 4 h. `alvo`: distância do alvo em ATRs; sem ele, vale 2 vezes o stop."""
     m = R.media([v[4] for v in s], 28)
     dia, h4, at = R.lado_maior(s, 24, True), R.lado_maior(s, 4, False), atr4(s)
@@ -70,7 +70,7 @@ def limite(s, inicio, custo, largura=1.0, alvo=None):
         abre = s[i][0]
         ld, lh, a = dia.get(abre, ld), h4.get(abre, lh), at.get(abre, a)
         k = i - 1
-        if abre < livre or ld != lh or not ld or a is None or k < 28 + R.QUEDA:
+        if abre < livre or ld != lh or ld not in lados or a is None or k < 28 + R.QUEDA:
             continue
         x, e = ld, m[k]
         if x * (s[k][4] - e) <= 0 or x * (m[k] - m[k - R.QUEDA]) <= 0 or x * (s[i][1] - e) <= 0:
