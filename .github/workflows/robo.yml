@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:                                  # roda também quando o código muda
     branches: [main]
-    paths-ignore: ["docs/**", "inicio.txt", "inicio_orbita.txt", "inicio_momento.txt", "inicio_ouro.txt", "inicio_cacador.json", "README.md", "pesquisa.py", "pesquisa_nova.py", "virada.py", "repique*.py", "kronos_*.py", "ajuste.py", "cacador_teste.py", "testes/**", ".github/workflows/orbita_pesquisa.yml", ".github/workflows/regras_novas.yml", ".github/workflows/kronos.yml", ".github/workflows/previsao.yml", ".github/workflows/kronos_certeza.yml", ".github/workflows/virada.yml", ".github/workflows/repique.yml"]
+    paths-ignore: ["docs/**", "inicio.txt", "inicio_orbita.txt", "inicio_momento.txt", "inicio_ouro.txt", "inicio_cacador.json", "README.md", "pesquisa.py", "pesquisa_nova.py", "virada.py", "repique*.py", "kronos_*.py", "ajuste.py", "cacador_teste.py", "cenarios.py", "testes/**", ".github/workflows/orbita_pesquisa.yml", ".github/workflows/regras_novas.yml", ".github/workflows/kronos.yml", ".github/workflows/previsao.yml", ".github/workflows/kronos_certeza.yml", ".github/workflows/virada.yml", ".github/workflows/repique.yml", ".github/workflows/cenarios*.yml"]
 permissions:
   contents: write
 concurrency: robo
