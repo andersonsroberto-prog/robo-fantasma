@@ -52,6 +52,18 @@ def test_sorte_pura():
     assert .35 < sum(cs) / len(cs) < .65 and passou <= 2 and abs(sum(dito) - sum(real)) / 24 < .05
 
 
+def test_ao_vivo():
+    import cenarios_vivo as V
+    x = lambda n, e: dict(ativo=n + "-USDT-SWAP", nome=n, estagio=e)
+    d = dict(ops=[dict(ativo="ZZ-USDT-SWAP", aberta=True), dict(ativo="YY-USDT-SWAP", aberta=False)],
+             ativos=[x(f"T{k}", "tendencia") for k in range(20)] + [x("XAU", "fora"), x("ZZ", "fora"), x("YY", "fora"), x("CC", "confirmou")])
+    n = [y["nome"] for y in V.escolher(d)]
+    assert n[:3] == ["CC", "ZZ", "XAU"] and len(n) == V.MAXIMO and "YY" not in n
+    r = dict(ativo="A", sinal=5, lado=1, nota=9, kronos=(.4, .5, .1), replay=(.3, .6, 0), confirmou=True, caminhos=[])
+    l = V.registrar([], [r, dict(r, ativo="B", confirmou=False)])
+    assert len(l) == 1 and "caminhos" not in l[0] and V.registrar(l, [dict(r, nota=3)]) == l          # o primeiro registro não muda
+
+
 if __name__ == "__main__":
     for nome, f in list(globals().items()):
         if nome.startswith("test_"):

@@ -1,0 +1,18 @@
+name: Raio-x do Kronos
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  olhar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          pip install -q torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q numpy pandas==2.2.2 einops==0.8.1 huggingface_hub==0.33.1 safetensors==0.6.2 tqdm==4.67.1
+          git init -q /tmp/kronos && cd /tmp/kronos && git fetch -q --depth 1 https://github.com/shiyu-coder/Kronos 67b630e67f6a18c9e9be918d9b4337c960db1e9a && git checkout -q FETCH_HEAD
+      - run: PYTHONPATH=/tmp/kronos python -u kronos_raiox.py

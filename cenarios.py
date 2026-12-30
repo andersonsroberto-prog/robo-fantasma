@@ -36,8 +36,8 @@ def replay(velas, quantos, g):
     return x * antes[:, :, None] * v[-1, 3]
 
 
-def desfecho(cam, preco, lado, dist, razao=2):
-    """cam: [futuros, passos, 4] em preço. Devolve parte no alvo, parte no stop e ganho médio em riscos."""
+def batidas(cam, preco, lado, dist, razao=2):
+    """Para cada futuro: bateu no alvo, bateu no stop e em que passo (o número de passos, se em nenhum)."""
     cam = np.asarray(cam, dtype=float)
     alta, baixa = cam.max(2), cam.min(2)
     pior, melhor = (baixa, alta) if lado > 0 else (alta, baixa)
@@ -45,5 +45,12 @@ def desfecho(cam, preco, lado, dist, razao=2):
     fim = cam.shape[1]
     ks, ka = np.where(st.any(1), st.argmax(1), fim), np.where(al.any(1), al.argmax(1), fim)
     alvo, stop = ka < ks, (ks <= ka) & (ks < fim)                   # os dois no mesmo candle: conta como stop
+    return alvo, stop, np.minimum(ks, ka)
+
+
+def desfecho(cam, preco, lado, dist, razao=2):
+    """cam: [futuros, passos, 4] em preço. Devolve parte no alvo, parte no stop e ganho médio em riscos."""
+    cam = np.asarray(cam, dtype=float)
+    alvo, stop, _ = batidas(cam, preco, lado, dist, razao)
     resto = lado * (cam[:, -1, 3] - preco) / dist
     return round(float(alvo.mean()), 4), round(float(stop.mean()), 4), round(float(np.where(alvo, razao, np.where(stop, -1, resto)).mean()), 4)
