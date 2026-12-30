@@ -68,6 +68,11 @@ class Mapa:
     def risco(self, i, x, topo):
         return max(x * (self.s[i][4] - topo) if topo else 0, self.mh[i][2])
 
+    def agitado(self, i, janela=28 * 24):
+        """1 se a oscilação de 4 horas, em relação ao preço, está acima da média dos últimos 28 dias. Não entra na nota: é pergunta do Crítico."""
+        x = [m[2] / m[3] for m in self.mh[max(0, i - janela + 1):i + 1] if m]
+        return int(x[-1] > sum(x) / len(x)) if x else 0
+
     def pontos(self, i, x, topo=None, recusado=False):
         """As 10 marcas no fechamento do candle i, para o lado x."""
         s, v, md, mh = self.s, self.s[i], self.md[i], self.mh[i]
@@ -89,7 +94,7 @@ def entradas(s, custo, minimo=0, custo_nota=None):
         e, dist = s[i + 1][1], m.risco(i, x, topo)
         t, o = (L.posicao(s, i + 1, y, y, e, dist, custo, limite=False) for y in (x, -x))
         if t and o:
-            t.update(oposto=o["res"], nota=sum(p), pontos=[int(k) for k in p], sinal=s[i][0])
+            t.update(oposto=o["res"], nota=sum(p), pontos=[int(k) for k in p], sinal=s[i][0], agito=m.agitado(i), largo=int(dist > m.mh[i][2] * (1 + 1e-9)))
             out.append(t)
     return out
 
