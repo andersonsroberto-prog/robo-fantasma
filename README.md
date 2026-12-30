@@ -69,6 +69,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `virada.py` | Virada do estocástico com IFR, com e sem parcial no alvo |
 | `diretoria.py` | Auditor de risco, Advogado do contra e Relatório das 7h |
 | `kronos_motor.py`, `kronos_vivo.py` | Kronos (modelo de IA para candles, licença MIT) rodando ao vivo a cada 4 horas; os leques ficam no ramo `previsoes` |
+| `agitacao.py`, `kronos_agitacao.py` | Kronos contra ATR: quem prevê melhor o tamanho do movimento |
 | `kronos_prever.py`, `kronos_teste.py`, `kronos_certeza.py` | O teste do Kronos com a nossa régua, de 07/2024 a 12/2025, e só com quase certeza |
 | `demo_okx.py` | Ligação com a demo da OKX |
 
@@ -105,6 +106,9 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - Cenários no Caçador (ideia do Anderson): 300 futuros do Kronos e 300 do replay para cada uma de 806 entradas em 20 criptos, de 07/2024 a 12/2025. **Nenhum dos dois ajudou a escolher**, então não entram na nota. Certeza de que as aprovadas rendem mais: Kronos 13,9% e 27,9%, replay 77,9% e 1,6% (pedia 95% e 80%). Chance dita de bater no alvo antes do stop contra a real: Kronos 4% e 32%, replay 38% e 32%. Raio-x em 48 entradas: o Kronos prevê sempre a volta à média dos últimos 78 dias. Nas compras (ativo em alta) o fim médio dos futuros dele fica 10 riscos abaixo do preço, e nas vendas, 12 acima. Como o Caçador segue a tendência, os dois quase sempre discordam. Entram na página como informação, com esse histórico ao lado, e cada entrada confirmada ao vivo fica registrada em `docs/cenarios_vivo.json`.
 - Achado no mesmo teste: as 54 entradas de nota 9 e 10 de 07/2024 a 06/2025 perderam juntas uns 15 riscos, e as 40 de 07 a 12/2025 ganharam uns 5. O lucro da nota alta não é constante.
 
+- Kronos contra ATR: ele sabe quanto o preço vai balançar? Mais de 16 mil previsões, 10 moedas, de 10/2024 a 12/2025, 24 horas, 3 dias e 7 dias. **Reprovado nos três prazos**, pelas duas medidas (a faixa dos finais e o balanço dentro do caminho): errou de 8% a 48% mais que o ATR nos dois períodos. Somado a uma conta simples de agitação passada, também não passou. A segunda medida foi escrita depois de ver a primeira perder. Tabela em `docs/agitacao.json`.
+- Achado no mesmo teste: a conta simples (agitação de 24 horas, 7 e 28 dias juntas) erra 7% menos que o ATR para as próximas 24 horas, nos dois períodos (certeza de 99,8% e 99,1%). Em 3 e 7 dias não passou. Prevê melhor, mas ainda não provou que melhora o resultado de robô nenhum.
+
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 
 **Combinado para quando houver um PC ligado o tempo todo:**
@@ -112,7 +116,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 1. Central de comando em tela cheia: estação, Sala de Previsão e Relatório das 7h, com os robôs rodando no próprio PC.
 2. MetaTrader 5 em conta demo da Pepperstone, com a estação lendo a conta direto da corretora.
 3. Testar as regras no ouro (XAUUSD) com a mesma régua das criptos, começando pela compra no recuo com o ouro de antes de 2022. Robô fantasma só se alguma passar.
-4. Treinar uma versão do Kronos só com cripto e fazer a prova única em 2026, que está guardado para isso.
+4. Treinar o Kronos com cripto só se aparecer um motivo novo: ele já perdeu na direção, na escolha das entradas e no tamanho do movimento, e quem treinou relata que a direção quase não melhora. Dá para treinar de graça no Kaggle, sem comprar placa.
 5. Conferir a ordem no ajuste no mini índice, com os preços da B3 pelo MetaTrader de uma corretora brasileira.
 6. Risco de no máximo 1% por operação e stop gravado na corretora.
 
