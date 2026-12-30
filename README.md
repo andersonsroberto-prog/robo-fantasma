@@ -62,7 +62,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `ouro.py`, `repique_vivo.py` | Robô do ouro ao vivo: só compra no recuo, regra congelada em 30/12/2026, e a mesma regra no passado |
 | `pesquisa.py` | A regra da Tendência em seis tempos de candle |
 | `pesquisa_nova.py` | As 9 regras lentas e a prova única de 2026 |
-| `repique.py`, `repique_limite.py`, `repique_ouro.py`, `repique_stop.py` | Venda no repique: a mercado, com ordem limite,, o ouro contra horas sorteadas e o tamanho do stop |
+| `repique.py`, `repique_limite.py`, `repique_ouro.py`, `repique_stop.py` | Venda no repique: a mercado, com ordem limite, o ouro contra horas sorteadas e o tamanho do stop |
 | `virada.py` | Virada do estocástico com IFR, com e sem parcial no alvo |
 | `diretoria.py` | Auditor de risco, Advogado do contra e Relatório das 7h |
 | `kronos_motor.py`, `kronos_vivo.py` | Kronos (modelo de IA para candles, licença MIT) rodando ao vivo a cada 4 horas; os leques ficam no ramo `previsoes` |
