@@ -16,6 +16,7 @@ import sys
 
 DEMO, PORTA = "demo.ctraderapi.com", 5036
 APP, CONTA, VERSAO, SIMBOLOS, SIMBOLO, TITULAR, ERRO, LISTA = 2100, 2102, 2104, 2114, 2116, 2121, 2142, 2149
+ERROS = (50, ERRO, 2132)                                                   # 2132: ordem recusada
 CHAVES = ("CTRADER_ID", "CTRADER_SECRET", "CTRADER_TOKEN")
 
 
@@ -75,7 +76,7 @@ class Linha:
             r = self._le()
             if r.get("clientMsgId") == eu:
                 p = r.get("payload", {})
-                if r["payloadType"] in (ERRO, 50):
+                if r["payloadType"] in ERROS:
                     raise RuntimeError(f"{p.get('errorCode')}: {p.get('description', '')}")
                 return p
 
@@ -85,11 +86,25 @@ def so_demo(contas):
     return [c for c in contas if c.get("isLive") is False]
 
 
-def ver(l, chaves):
+def entrar(l, chaves):
+    """Entra e devolve só as contas demo liberadas."""
     l.pede(APP, clientId=chaves[0], clientSecret=chaves[1])
     todas = l.pede(LISTA, accessToken=chaves[2]).get("ctidTraderAccount", [])
     demo = so_demo(todas)
     print(len(todas), "contas liberadas,", len(demo), "demo")
+    return demo
+
+
+def ler_chaves():
+    chaves = [os.environ.get(k, "").strip() for k in CHAVES]
+    falta = [k for k, v in zip(CHAVES, chaves) if not v]
+    if falta:
+        sys.exit("faltam nos Secrets: " + ", ".join(falta))
+    return chaves
+
+
+def ver(l, chaves):
+    demo = entrar(l, chaves)
     out = []
     for c in demo:
         conta = int(c["ctidTraderAccountId"])
@@ -108,11 +123,7 @@ def principal(o):
     if o == "porta":
         print("a cTrader respondeu, versão", l.pede(VERSAO).get("version"))
     elif o == "ver":
-        chaves = [os.environ.get(k, "").strip() for k in CHAVES]
-        falta = [k for k, v in zip(CHAVES, chaves) if not v]
-        if falta:
-            sys.exit("faltam nos Secrets: " + ", ".join(falta))
-        for c in ver(l, chaves):
+        for c in ver(l, ler_chaves()):
             print(json.dumps(c, ensure_ascii=False))
     else:
         sys.exit("use: porta ou ver")

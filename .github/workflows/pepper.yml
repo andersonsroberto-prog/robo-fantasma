@@ -2,7 +2,7 @@ name: Pepperstone demo
 on:
   workflow_dispatch:
     inputs:
-      acao: { description: "porta: a cTrader responde? ver: contas demo, só leitura", type: choice, options: [porta, ver], default: porta }
+      acao: { description: "porta: a cTrader responde? ver: contas demo, só leitura. ensaio: o que o robô faria, sem mandar ordem", type: choice, options: [porta, ver, ensaio], default: porta }
 permissions:
   contents: read
 jobs:
@@ -16,9 +16,11 @@ jobs:
         with: { python-version: "3.12" }
       - if: inputs.acao == 'porta'
         run: python -u pepper.py porta
-      - if: inputs.acao == 'ver'
+      - if: inputs.acao != 'porta'
         env:
+          ACAO: ${{ inputs.acao }}
           CTRADER_ID: ${{ secrets.CTRADER_ID }}
           CTRADER_SECRET: ${{ secrets.CTRADER_SECRET }}
           CTRADER_TOKEN: ${{ secrets.CTRADER_TOKEN }}
-        run: python -u pepper.py ver
+          PEPPER_CONTA: ${{ secrets.PEPPER_CONTA }}
+        run: if [ "$ACAO" = ver ]; then python -u pepper.py ver; else python -u pepper_ouro.py ensaio; fi

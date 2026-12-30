@@ -69,6 +69,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `virada.py` | Virada do estocástico com IFR, com e sem parcial no alvo |
 | `diretoria.py` | Auditor de risco, Advogado do contra e Relatório das 7h |
 | `kronos_motor.py`, `kronos_vivo.py` | Kronos (modelo de IA para candles, licença MIT) rodando ao vivo a cada 4 horas; os leques ficam no ramo `previsoes` |
+| `pepper.py`, `pepper_ouro.py` | Ponte com a conta demo da Pepperstone (cTrader Open API) e o robô do ouro nela, espelhando a decisão da estação |
 | `agitacao.py`, `kronos_agitacao.py` | Kronos contra ATR: quem prevê melhor o tamanho do movimento |
 | `kronos_prever.py`, `kronos_teste.py`, `kronos_certeza.py` | O teste do Kronos com a nossa régua, de 07/2024 a 12/2025, e só com quase certeza |
 | `demo_okx.py` | Ligação com a demo da OKX |
@@ -108,6 +109,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 
 - Kronos contra ATR: ele sabe quanto o preço vai balançar? Mais de 16 mil previsões, 10 moedas, de 10/2024 a 12/2025, 24 horas, 3 dias e 7 dias. **Reprovado nos três prazos**, pelas duas medidas (a faixa dos finais e o balanço dentro do caminho): errou de 8% a 48% mais que o ATR nos dois períodos. Somado a uma conta simples de agitação passada, também não passou. A segunda medida foi escrita depois de ver a primeira perder. Tabela em `docs/agitacao.json`.
 - Achado no mesmo teste: a conta simples (agitação de 24 horas, 7 e 28 dias juntas) erra 7% menos que o ATR para as próximas 24 horas, nos dois períodos (certeza de 99,8% e 99,1%). Em 3 e 7 dias não passou. Prevê melhor, mas ainda não provou que melhora o resultado de robô nenhum.
+- Pepperstone demo: a cTrader aceita os servidores do GitHub (a Bybit não aceitava). Pedido de acesso "Robo Fantasma" enviado em 30/12/2026, esperando aprovação da Spotware. O robô do ouro para a demo está escrito e conferido contra uma corretora de mentira e contra as definições oficiais das mensagens, mas **desligado**. Para ligar: 1) aprovação; 2) `CTRADER_ID`, `CTRADER_SECRET` e `CTRADER_TOKEN` nos Secrets, liberando só a conta demo na hora de gerar o token; 3) rodar "ver" e depois "ensaio"; 4) variável `PEPPER_LIGADA` = `sim`. O token vence em 30 dias.
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 
