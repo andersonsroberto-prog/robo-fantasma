@@ -2,7 +2,7 @@ name: Venda no repique
 on:
   workflow_dispatch:
     inputs:
-      programa: { description: "repique ou repique_limite", type: choice, options: [repique, repique_limite], default: repique_limite }
+      programa: { description: "repique ou repique_limite", type: choice, options: [repique, repique_limite, repique_ouro], default: repique_limite }
 permissions:
   contents: write
 jobs:

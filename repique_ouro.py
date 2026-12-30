@@ -1,0 +1,77 @@
+"""A compra no recuo do ouro ganhou por causa da entrada ou só porque o ouro subiu?
+
+Esta pergunta nasceu depois de ver o resultado, então nada aqui aprova a regra: só diz se vale investigar.
+Compara cada lado com entradas em horas sorteadas, com o mesmo stop (1 ATR de 4 h), alvo, prazo e custo da Pepperstone:
+  - "mesma tendência": horas em que o diário e o 4 h já apontavam para o mesmo lado
+  - "qualquer hora": horas quaisquer do histórico
+"""
+import json
+import os
+import random
+import time
+
+import okx
+import orbita as O
+import repique as R
+import repique_limite as L
+
+SORTEIOS = 2000
+
+
+def horas(s):
+    dia, h4, at = R.lado_maior(s, 24, True), R.lado_maior(s, 4, False), L.atr4(s)
+    ld = lh = 0
+    a, out = None, []
+    for i in range(1, len(s) - 1):
+        ld, lh, a = dia.get(s[i][0], ld), h4.get(s[i][0], lh), at.get(s[i][0], a)
+        if a:
+            out.append((i, ld if ld == lh else 0, a))
+    return out
+
+
+def sortear(todas, n, r):
+    """n operações em horas sorteadas, sem uma em cima da outra."""
+    usados, res = [], []
+    for t in r.sample(todas, min(len(todas), n * 6)):
+        if all(t[1] <= a or t[0] >= b for a, b in usados):
+            usados.append(t[:2])
+            res.append(t[2])
+            if len(res) == n:
+                break
+    return sum(res) / len(res)
+
+
+def comparar(s, lado, custo, semente=1):
+    reais = [t for t in L.limite(s, s[0][0], custo) if t["lado"] == lado]
+    if len(reais) < 20:
+        return dict(n=len(reais))
+    media = sum(t["res"] / t["risco"] for t in reais) / len(reais)
+    hs, r, out = horas(s), random.Random(semente), {}
+    ini = reais[0]["desde"]
+    for nome, f in (("mesma tendência", lambda z: z == lado), ("qualquer hora", lambda z: True)):
+        todas = []
+        for i, z, a in hs:
+            if s[i][0] >= ini and f(z) and (t := L.posicao(s, i, lado, lado, s[i][1], a, custo, limite=False)):
+                todas.append((t["desde"], t["ate"], t["res"] / t["risco"]))
+        m = [sortear(todas, len(reais), r) for _ in range(SORTEIOS)]
+        out[nome] = dict(horas=len(todas), media=round(sum(t[2] for t in todas) / len(todas), 3), vence=round(sum(x < media for x in m) / len(m), 3))
+    anos = {}
+    for t in reais:
+        g = anos.setdefault(str(time.gmtime(t["desde"] / 1000).tm_year), [0, 0, 0.0])
+        g[0], g[1], g[2] = g[0] + 1, g[1] + (t["res"] > 0), round(g[2] + t["res"], 1)
+    return dict(n=len(reais), acerto=round(sum(t["res"] > 0 for t in reais) / len(reais), 3), media_em_riscos=round(media, 3), liquido=round(sum(t["res"] for t in reais), 1), sorteio=out, anos=anos)
+
+
+def principal():
+    from pesquisa import ler_com_limite
+    from rodada import ms
+    saida = {}
+    for i in ("XAU-USDT-SWAP", "XAUT-USDT"):
+        s = okx.candles(i, ms("2022-01-01"), ms("2026-12-30") + 14 * R.H1, ler_com_limite, "1H", 0)
+        saida[i] = dict(de=time.strftime("%Y-%m-%d", time.gmtime(s[0][0] / 1000)), preco=[s[0][1], s[-1][4]], **{n: comparar(s, z, L.CUSTOS["Pepperstone"]) for n, z in (("compras", 1), ("vendas", -1))})
+        print("OURO", i, json.dumps(saida[i], ensure_ascii=False), flush=True)
+    json.dump(dict(feito=int(time.time() * 1000), ouro=saida), open(os.path.join(O.AQUI, "docs", "repique_ouro.json"), "w", encoding="utf-8"), ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    principal()
