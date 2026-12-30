@@ -1,0 +1,24 @@
+name: Pepperstone demo
+on:
+  workflow_dispatch:
+    inputs:
+      acao: { description: "porta: a cTrader responde? ver: contas demo, só leitura", type: choice, options: [porta, ver], default: porta }
+permissions:
+  contents: read
+jobs:
+  ponte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - if: inputs.acao == 'porta'
+        run: python -u pepper.py porta
+      - if: inputs.acao == 'ver'
+        env:
+          CTRADER_ID: ${{ secrets.CTRADER_ID }}
+          CTRADER_SECRET: ${{ secrets.CTRADER_SECRET }}
+          CTRADER_TOKEN: ${{ secrets.CTRADER_TOKEN }}
+        run: python -u pepper.py ver
