@@ -69,6 +69,9 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `virada.py` | Virada do estocástico com IFR, com e sem parcial no alvo |
 | `diretoria.py` | Auditor de risco, Advogado do contra e Relatório das 7h |
 | `kronos_motor.py`, `kronos_vivo.py` | Kronos (modelo de IA para candles, licença MIT) rodando ao vivo a cada 4 horas; os leques ficam no ramo `previsoes` |
+| `docs/laboratorio.html` | Laboratório em 3D: os 42 ativos por força e, acima, o DNA da regra com os seis agentes |
+| `aprendiz.py`, `aprendiz_vivo.py` | Crítico, Evolutor e Juiz: aprender com as operações fechadas. As respostas do Anderson ficam em `aprovacoes.json` |
+| `forca_teste.py` | Entrar só nos ativos mais fortes ou mais fracos: teste como filtro do Caçador |
 | `pepper.py`, `pepper_ouro.py` | Ponte com a conta demo da Pepperstone (cTrader Open API) e o robô do ouro nela, espelhando a decisão da estação |
 | `agitacao.py`, `kronos_agitacao.py` | Kronos contra ATR: quem prevê melhor o tamanho do movimento |
 | `kronos_prever.py`, `kronos_teste.py`, `kronos_certeza.py` | O teste do Kronos com a nossa régua, de 07/2024 a 12/2025, e só com quase certeza |
@@ -110,6 +113,10 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - Kronos contra ATR: ele sabe quanto o preço vai balançar? Mais de 16 mil previsões, 10 moedas, de 10/2024 a 12/2025, 24 horas, 3 dias e 7 dias. **Reprovado nos três prazos**, pelas duas medidas (a faixa dos finais e o balanço dentro do caminho): errou de 8% a 48% mais que o ATR nos dois períodos. Somado a uma conta simples de agitação passada, também não passou. A segunda medida foi escrita depois de ver a primeira perder. Tabela em `docs/agitacao.json`.
 - Achado no mesmo teste: a conta simples (agitação de 24 horas, 7 e 28 dias juntas) erra 7% menos que o ATR para as próximas 24 horas, nos dois períodos (certeza de 99,8% e 99,1%). Em 3 e 7 dias não passou. Prevê melhor, mas ainda não provou que melhora o resultado de robô nenhum.
 - Pepperstone demo: a cTrader aceita os servidores do GitHub (a Bybit não aceitava). Pedido de acesso "Robo Fantasma" enviado em 30/12/2026, esperando aprovação da Spotware. O robô do ouro para a demo está escrito e conferido contra uma corretora de mentira e contra as definições oficiais das mensagens, mas **desligado**. Para ligar: 1) aprovação; 2) `CTRADER_ID`, `CTRADER_SECRET` e `CTRADER_TOKEN` nos Secrets, liberando só a conta demo na hora de gerar o token; 3) rodar "ver" e depois "ensaio"; 4) variável `PEPPER_LIGADA` = `sim`. O token vence em 30 dias.
+
+- **Crítico e Evolutor** (post de matheushunoff que o Anderson mandou, com prova antes de mudar). 3.452 entradas do Caçador, de todas as notas, em 20 criptos de 2021 a 2025, vividas na ordem em que aconteceram. Regra fixa: −0,10 risco por operação em 3.086. Método do post, que troca a cada revisão pelo melhor backtest: 11 mudanças empilhadas, sobraram 86 operações, −0,04, 63% de certeza de que ajudou. O nosso, uma mudança por vez e só com prova em operações novas: 1 mudança em 5 anos ("só com candle de confirmação forte"), −0,06 em 2.192, 91,5% de certeza. A régua pedia 95%: **aprender com os erros não está provado**, e nenhum dos três deu lucro.
+- A pista do candle forte foi bem de 2021 a 2023 (+0,08, +0,24 e +0,29 risco por operação) e mal em 2024 e 2025 (−0,29 e −0,02). Entrou como primeiro desafiante ao vivo, do zero, desde 30/12/2026. Primeira revisão em 30/03/2027. Nada muda sem o Anderson aprovar.
+- Força relativa de 7 dias como filtro do Caçador (vídeo de arwazaz_): **reprovada**. Os líderes renderam mais que os outros com 91,4% de certeza no estudo e 60% em 2025 (pedia 95% e 80%), e perderam nos dois períodos. Fica só como desenho no Laboratório.
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 
