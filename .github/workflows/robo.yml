@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:                                  # roda também quando o código muda
     branches: [main]
-    paths-ignore: ["docs/**", "inicio.txt", "inicio_orbita.txt", "inicio_momento.txt", "README.md", "pesquisa.py", "pesquisa_nova.py", "virada.py", "repique*.py", "kronos_*.py", "testes/**", ".github/workflows/orbita_pesquisa.yml", ".github/workflows/regras_novas.yml", ".github/workflows/kronos.yml", ".github/workflows/previsao.yml", ".github/workflows/kronos_certeza.yml", ".github/workflows/virada.yml", ".github/workflows/repique.yml"]
+    paths-ignore: ["docs/**", "inicio.txt", "inicio_orbita.txt", "inicio_momento.txt", "inicio_ouro.txt", "README.md", "pesquisa.py", "pesquisa_nova.py", "virada.py", "repique*.py", "kronos_*.py", "testes/**", ".github/workflows/orbita_pesquisa.yml", ".github/workflows/regras_novas.yml", ".github/workflows/kronos.yml", ".github/workflows/previsao.yml", ".github/workflows/kronos_certeza.yml", ".github/workflows/virada.yml", ".github/workflows/repique.yml"]
 permissions:
   contents: write
 concurrency: robo

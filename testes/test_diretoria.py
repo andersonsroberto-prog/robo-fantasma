@@ -92,6 +92,23 @@ def test_numeros_em_portugues():
     assert D.dinheiro(-1234.5) == "−US$ 1.234,50" and D.dinheiro(3, True) == "+US$ 3,00" and D.pct(-.1234) == "−12,3%"
 
 
+def test_ouro_entra_na_conta():
+    d, o = mundo([-1, 0, 0, 0, 0])
+    antes = D.auditar(d, o, diario(.5), T)
+    pos = dict(lado=1, entrada=3500.0, stop=3465.0, alvo=3570.0, qtd=.2, desde=T - 3 * D.H1)
+    o["ouro"] = dict(fechou=T, robo=dict(id="OURO", moeda="XAU", regra=None, estado="comprado", fechado=-5.0, preco=3510.0, pos=pos))
+    o["eventos"] = [dict(t=T - 2 * D.H1, id="OURO", tipo="entrou", lado=1, preco=3500.0)]
+    a = D.auditar(d, o, diario(.5), T)
+    assert a["posicoes"] == 2 and abs(a["exposto"] - antes["exposto"] - 702) < .01 and a["capital"] == antes["capital"] + 1000
+    r = D.resultados(d, o)
+    assert abs(r["Ouro"] - (-5 + 2 - .2 * 7010 * D.TAXA_OURO)) < .01 and r["Órbita"] == D.resultados(*mundo([-1, 0, 0, 0, 0]))["Órbita"]
+    assert [x["robo"] for x in D.movimentos(d, o, T - DIA, T)[0]] == ["Ouro"]
+    o["ouro"]["fechou"] = T - 5 * D.H1
+    assert not regra(D.auditar(d, o, diario(.5), T), "Dados em dia")["ok"]
+    o["ouro"] = None
+    assert "Ouro" not in D.resultados(d, o) and D.auditar(d, o, diario(.5), T)["posicoes"] == 1
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

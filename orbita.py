@@ -355,6 +355,16 @@ def ao_vivo(ler=okx.ler, agora=None):
     import momento
     esquadrao, novos = momento.ao_vivo(ler, agora)
     eventos += novos
+    import ouro
+    try:
+        cofre, novos = ouro.ao_vivo(ler, agora)
+        eventos += novos
+    except Exception as e:                                    # sem o preço do ouro, os outros 70 robôs seguem; o ouro fica como estava
+        print("Ouro não atualizou:", e)
+        try:
+            cofre = json.load(open(os.path.join(AQUI, "docs", "orbita.json"), encoding="utf-8")).get("ouro")
+        except (OSError, ValueError):
+            cofre = None
     precos = {m: {v[0]: v[4] for v in s} for m, s in base.items()}
     prim = inicio - inicio % H1
     cf, ca = (curva(l, precos, prim, ultimo) if ultimo >= prim else [] for l in (frota, acaso))
@@ -365,10 +375,12 @@ def ao_vivo(ler=okx.ler, agora=None):
         atualizado=agora, inicio=inicio, fechou=ultimo + H1, meta_dias=META_DIAS, capital=C.capital, risco=C.risco, trava=C.trava_total, taxa=C.taxa,
         regras=[dict(nome=n, tipo=t, texto=d, stop=a, alvo=b, prazo=z, minutos=tempos[k], aprovado=pesq["regras"][k]["aprovado"]) for k, (n, t, d, a, b, z) in enumerate(REGRAS)],
         moedas=[dict(moeda=m, preco=s[-1][4], var24=round(s[-1][4] / s[-25][4] - 1, 4), velas=[[v[0]] + [arred(x) for x in v[1:5]] for v in s[-36:]]) for m, s in base.items()],
-        momento=esquadrao, robos=robos, eventos=sorted(eventos, key=lambda e: (e["t"], e["id"]))[-60:], curva=[[horas[k], cf[k], ca[k]] for k in idx]))
+        momento=esquadrao, ouro=cofre, robos=robos, eventos=sorted(eventos, key=lambda e: (e["t"], e["id"]))[-60:], curva=[[horas[k], cf[k], ca[k]] for k in idx]))
     est = {}
     for r in robos:
         est[r["estado"]] = est.get(r["estado"], 0) + 1
+    if cofre:
+        print("Ouro:", cofre["robo"]["estado"], "1D", cofre["dia"], "4h", cofre["h4"], "resultado", round(cofre["robo"]["fechado"] + cofre["robo"]["aberto"], 2))
     print("Momento:", {r["moeda"]: (r["estado"], r["forca"]) for r in esquadrao["robos"]})
     print("Órbita:", est, "resultado", round(sum(r["fechado"] + r["aberto"] for r in robos), 2), "acaso", ca[-1] if ca else 0)
 
