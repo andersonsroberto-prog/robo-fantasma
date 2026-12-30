@@ -59,6 +59,21 @@ def test_ajuste_nao_usa_o_futuro():
     assert not np.allclose(p[t >= corte + 10 * DIA], p2[t >= corte + 10 * DIA])
 
 
+def test_balanco_e_preco_negativo():
+    from kronos_agitacao import balanco
+    g = np.random.default_rng(3)
+    c = 100 * np.exp(np.cumsum(g.normal(0, .02, (4000, 18)), 1))                   # candles de 4 horas com 2% cada: 1% por hora
+    assert abs(balanco(c, 100, 4) - .01) < 1e-4 and np.isfinite(balanco(np.array([[90.0, -5.0]]), 100, 24))
+    por = mundo(2, "copia")
+    f = 100 * np.exp(np.cumsum(g.normal(0, .01, 24 * 60)))
+    s = [[T0 + i * A.H1, f[max(i - 1, 0)], f[i] * 1.01, f[i] * .99, f[i], 1.0] for i in range(len(f))]
+    x = [T0 + 40 * DIA, 1, .5, -1.2, 0, 0, 0, .03]
+    a = A.linhas(s, [x], 3, {x[0]: .012})[0]
+    assert np.isfinite(a["kronos"]) and abs(a["kc"] - np.log(.012)) < 1e-12 and not A.linhas(s, [x], 3, {1: .1})
+    nova = {m: [dict(v, kc=v["real"]) for v in w] for m, w in por.items()}          # medida do caminho sabe tudo, a da faixa não
+    assert A.avaliar(nova, 1, PR, 1, "kc")["kronos_entra"] and not A.avaliar(nova, 1, PR, 1)["kronos_entra"]
+
+
 def test_mundos(n=40):
     r = {k: [A.avaliar(mundo(100 + i, k), 1, PR, i) for i in range(n)] for k in ("ruido", "copia", "sabe")}
     q = {k: {p[0]: sum(x["perguntas"][p[0]]["passou"] for x in v) / n for p in A.PERGUNTAS} | {"entra": sum(x["kronos_entra"] for x in v) / n} for k, v in r.items()}
