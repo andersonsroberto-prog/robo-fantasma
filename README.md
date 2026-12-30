@@ -61,7 +61,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `momento.py` | Esquadrão Momento: 10 robôs ao vivo com a regra de 28 dias, um por moeda |
 | `pesquisa.py` | A regra da Tendência em seis tempos de candle |
 | `pesquisa_nova.py` | As 9 regras lentas e a prova única de 2026 |
-| `repique.py` | Venda no repique: tendência no 1D e 4h, falha na MA28 de 1h |
+| `repique.py`, `repique_limite.py`, `repique_ouro.py` | Venda no repique: a mercado, com ordem limite, e o ouro contra horas sorteadas |
 | `virada.py` | Virada do estocástico com IFR, com e sem parcial no alvo |
 | `diretoria.py` | Auditor de risco, Advogado do contra e Relatório das 7h |
 | `kronos_motor.py`, `kronos_vivo.py` | Kronos (modelo de IA para candles, licença MIT) rodando ao vivo a cada 4 horas; os leques ficam no ramo `previsoes` |
@@ -90,6 +90,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - Auditor de risco, Advogado do contra e Relatório das 7h no ar.
 - Virada do estocástico com IFR (inspirada nas entrevistas de José Mograbi; os parâmetros são nossos). Semanal: +3,4% de 2021 a 2024 e −0,6% em 2025, venceu 94% dos sorteios. Diário: +5,3% e +0,9%, mas venceu só 3%. Nenhuma das 4 versões passou, e 2026 não foi usado. O que ficou: vender metade em 2 vezes o risco e subir o stop para a entrada cortou a pior queda de 2021 a 2024 em 41% (semanal) e 53% (diário), abrindo mão de 23% e 18% do lucro. Testar essa gestão nas próximas regras.
 - Venda no repique (desenho que o Anderson marcou no ouro): 1D e 4h em baixa, subida até a MA28 de 1h, falha. A regra reconheceu as quedas de 29 e 30/12 no ouro. Em 10 criptos com alvo de 2 para 1: 37,8% de 537 vendas em 2021 a 2024 (−0,5%) e 32,8% de 119 em 2025 (−1,2%). No ouro: 4 de 14 desde 04/2025, com a taxa comendo 31% do risco de cada operação, porque o stop fica muito perto. As 2 saídas foram reprovadas, e 2026 não foi usado nas criptos.
+- Repique com ordem limite na MA28 de 1h, stop de 1 ATR de 4h e alvo de 2 para 1. Criptos: −21,1% de 2021 a 2024 e −6,9% em 2025, reprovada. No ouro (XAUT, desde 07/2022, custo da Pepperstone), as vendas acertaram 22,6% de 93 (−US$ 209 em conta de US$ 1.000) e as compras, 43,7% de 197 (+US$ 217). O custo caiu de 33% para 4% a 8% do risco. As compras vencem 99,8% das entradas em horas quaisquer, mas contra horas da mesma tendência o resultado se divide: 97,5% no XAUT e 52% no contrato XAU. A ideia nasceu depois de ver o resultado, então não está aprovada. Confirmar com o ouro de antes de 2022, no histórico do MetaTrader, que ninguém olhou ainda.
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 
@@ -97,7 +98,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 
 1. Central de comando em tela cheia: estação, Sala de Previsão e Relatório das 7h, com os robôs rodando no próprio PC.
 2. MetaTrader 5 em conta demo da Pepperstone, com a estação lendo a conta direto da corretora.
-3. Testar as regras no ouro (XAUUSD) com a mesma régua das criptos. Robô fantasma só se alguma passar.
+3. Testar as regras no ouro (XAUUSD) com a mesma régua das criptos, começando pela compra no recuo com o ouro de antes de 2022. Robô fantasma só se alguma passar.
 4. Treinar uma versão do Kronos só com cripto e fazer a prova única em 2026, que está guardado para isso.
 5. Risco de no máximo 1% por operação e stop gravado na corretora.
 
