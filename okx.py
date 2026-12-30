@@ -10,7 +10,7 @@ H4 = 4 * 3600 * 1000
 
 
 def contrato(moeda):
-    return f"{moeda}-USDT-SWAP"
+    return moeda if "-" in moeda else f"{moeda}-USDT-SWAP"
 
 
 def ler(caminho, **par):
