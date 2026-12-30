@@ -61,6 +61,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `momento.py` | Esquadrão Momento: 10 robôs ao vivo com a regra de 28 dias, um por moeda |
 | `ouro.py`, `repique_vivo.py` | Robô do ouro ao vivo: só compra no recuo, regra congelada em 30/12/2026, e a mesma regra no passado |
 | `cacador.py`, `cacador_vivo.py`, `cacador_teste.py` | Caçador: nota de 0 a 10 para cada entrada, varredura de hora em hora em 42 ativos e o teste da nota |
+| `cenarios.py`, `cenarios_vivo.py`, `kronos_cenarios.py`, `kronos_raiox.py` | Cenários do Caçador: Kronos e replay dizem a chance de bater no alvo antes do stop, o teste e o raio-x do viés do Kronos |
 | `ajuste.py` | Ordem no ajuste do dia anterior, regra do vídeo de investidor.tubiare |
 | `pesquisa.py` | A regra da Tendência em seis tempos de candle |
 | `pesquisa_nova.py` | As 9 regras lentas e a prova única de 2026 |
@@ -100,6 +101,9 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 
 - Ordem no ajuste do dia anterior (vídeo de investidor.tubiare, mini índice, alvo e stop de 0,5%), levada para o ouro, BTC e ETH: reprovada. Ouro em token desde 07/2022: 668 operações, −277 em US$ 1.000 com custo da Pepperstone e −109 sem custo. BTC −1.181 e ETH −1.018 de 2021 a 2025, quase tudo custo (+34 e +154 sem custo). O mini índice do vídeo não foi conferido: faltam os preços da B3.
 - **Caçador** (ideia do Anderson: só entradas perfeitas). Nota escrita antes do teste, 20 criptos. Entradas de nota 9 ou 10: 230 de 2021 a 2024, 39,1% de acerto, +234,36, vence 95,2% dos sorteios; 60 em 2025, 40,0%, +81,71, vence 75,2%. **Não aprovada por pouco:** a conferência pedia 80%. Foi a única faixa com lucro nos dois períodos (por entrada, sem fila: nota 3 a 6, −0,06 e −0,42 risco; 7 e 8, −0,06 e −0,12; 9 e 10, +0,13 e +0,15). As de nota alta vencem 96,5% e 96,9% das escolhas ao acaso entre as mesmas entradas. Pior queda no estudo: 231, quase igual ao lucro. A marca "lado certo da média de 4 horas" saiu sempre verdadeira na confirmação e não separa nada; a que mais separou foi o candle de confirmação forte. A nota fica congelada assim. Ao vivo desde 30/12/2026 em `docs/cacador.html`, com uma conta para as notas 9 e 10 e outra para o resto. A prova de 2026 das criptos não foi usada.
+
+- Cenários no Caçador (ideia do Anderson): 300 futuros do Kronos e 300 do replay para cada uma de 806 entradas em 20 criptos, de 07/2024 a 12/2025. **Nenhum dos dois ajudou a escolher**, então não entram na nota. Certeza de que as aprovadas rendem mais: Kronos 13,9% e 27,9%, replay 77,9% e 1,6% (pedia 95% e 80%). Chance dita de bater no alvo antes do stop contra a real: Kronos 4% e 32%, replay 38% e 32%. Raio-x em 48 entradas: o Kronos prevê sempre a volta à média dos últimos 78 dias. Nas compras (ativo em alta) o fim médio dos futuros dele fica 10 riscos abaixo do preço, e nas vendas, 12 acima. Como o Caçador segue a tendência, os dois quase sempre discordam. Entram na página como informação, com esse histórico ao lado, e cada entrada confirmada ao vivo fica registrada em `docs/cenarios_vivo.json`.
+- Achado no mesmo teste: as 54 entradas de nota 9 e 10 de 07/2024 a 06/2025 perderam juntas uns 15 riscos, e as 40 de 07 a 12/2025 ganharam uns 5. O lucro da nota alta não é constante.
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 

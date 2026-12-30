@@ -59,9 +59,9 @@ def test_ao_vivo():
              ativos=[x(f"T{k}", "tendencia") for k in range(20)] + [x("XAU", "fora"), x("ZZ", "fora"), x("YY", "fora"), x("CC", "confirmou")])
     n = [y["nome"] for y in V.escolher(d)]
     assert n[:3] == ["CC", "ZZ", "XAU"] and len(n) == V.MAXIMO and "YY" not in n
-    r = dict(ativo="A", sinal=5, lado=1, nota=9, kronos=(.4, .5, .1), replay=(.3, .6, 0), confirmou=True, caminhos=[])
+    r = dict(ativo="A", sinal=5, lado=1, nota=9, kronos=(.4, .5, .1), replay=(.3, .6, 0), confirmou=True, leques={})
     l = V.registrar([], [r, dict(r, ativo="B", confirmou=False)])
-    assert len(l) == 1 and "caminhos" not in l[0] and V.registrar(l, [dict(r, nota=3)]) == l          # o primeiro registro não muda
+    assert len(l) == 1 and "leques" not in l[0] and V.registrar(l, [dict(r, nota=3)]) == l          # o primeiro registro não muda
 
 
 if __name__ == "__main__":
