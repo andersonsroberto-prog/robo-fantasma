@@ -41,8 +41,8 @@ def sortear(todas, n, r):
     return sum(res) / len(res)
 
 
-def comparar(s, lado, custo, semente=1):
-    reais = [t for t in L.limite(s, s[0][0], custo) if t["lado"] == lado]
+def comparar(s, lado, custo, semente=1, largura=1.0):
+    reais = [t for t in L.limite(s, s[0][0], custo, largura) if t["lado"] == lado]
     if len(reais) < 20:
         return dict(n=len(reais))
     media = sum(t["res"] / t["risco"] for t in reais) / len(reais)
@@ -51,7 +51,7 @@ def comparar(s, lado, custo, semente=1):
     for nome, f in (("mesma tendência", lambda z: z == lado), ("qualquer hora", lambda z: True)):
         todas = []
         for i, z, a in hs:
-            if s[i][0] >= ini and f(z) and (t := L.posicao(s, i, lado, lado, s[i][1], a, custo, limite=False)):
+            if s[i][0] >= ini and f(z) and (t := L.posicao(s, i, lado, lado, s[i][1], a * largura, custo, limite=False)):
                 todas.append((t["desde"], t["ate"], t["res"] / t["risco"]))
         m = [sortear(todas, len(reais), r) for _ in range(SORTEIOS)]
         out[nome] = dict(horas=len(todas), media=round(sum(t[2] for t in todas) / len(todas), 3), vence=round(sum(x < media for x in m) / len(m), 3))
@@ -70,6 +70,8 @@ def principal():
         s = okx.candles(i, ms("2022-01-01"), ms("2026-12-30") + 14 * R.H1, ler_com_limite, "1H", 0)
         saida[i] = dict(de=time.strftime("%Y-%m-%d", time.gmtime(s[0][0] / 1000)), preco=[s[0][1], s[-1][4]], **{n: comparar(s, z, L.CUSTOS["Pepperstone"]) for n, z in (("compras", 1), ("vendas", -1))})
         print("OURO", i, json.dumps(saida[i], ensure_ascii=False), flush=True)
+        saida[i]["compras_por_stop"] = {str(w): comparar(s, 1, L.CUSTOS["Pepperstone"], 1, w) for w in (1.25, 1.5, 2.0)}
+        print("STOP", i, json.dumps(saida[i]["compras_por_stop"], ensure_ascii=False), flush=True)
     json.dump(dict(feito=int(time.time() * 1000), ouro=saida), open(os.path.join(O.AQUI, "docs", "repique_ouro.json"), "w", encoding="utf-8"), ensure_ascii=False)
 
 
