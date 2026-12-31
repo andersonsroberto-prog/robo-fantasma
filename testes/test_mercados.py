@@ -56,6 +56,25 @@ def test_segurar_na_mao():
     assert M.segurar(d, alvo, ZERO, 0)[0][0]["r"] < -1.2
 
 
+def test_data_do_yahoo():
+    """Moeda carimbada à meia-noite de Londres e futuro à meia-noite de Nova York, no verão e no inverno; bolsa carimbada na abertura."""
+    import datetime, io, json, zoneinfo
+    velho = M.urllib.request.urlopen
+    dias = [datetime.date(2024, 1, 1) + datetime.timedelta(k) for k in range(364)]
+    dias = [d for d in dias if d.weekday() < 5]
+    try:
+        for zona, hora in (("Europe/London", 0), ("America/New_York", 0), ("America/New_York", 9), ("Asia/Tokyo", 9), ("Australia/Sydney", 10), ("America/Sao_Paulo", 10)):
+            z = zoneinfo.ZoneInfo(zona)
+            ts = [int(datetime.datetime(d.year, d.month, d.day, hora, 0, tzinfo=z).timestamp()) for d in dias]
+            fuso = int(datetime.datetime(2026, 12, 30, tzinfo=z).utcoffset().total_seconds())
+            r = dict(chart=dict(result=[dict(meta=dict(gmtoffset=fuso), timestamp=ts, indicators=dict(quote=[{k: [1.0] * len(ts) for k in ("open", "high", "low", "close")}]))]))
+            M.urllib.request.urlopen = lambda *a, r=r, **k: io.StringIO(json.dumps(r))
+            c = M.yahoo("X", 0, 1)
+            assert [v[0] // M.DIA for v in c] == [(d - datetime.date(1970, 1, 1)).days for d in dias], (zona, hora)
+    finally:
+        M.urllib.request.urlopen = velho
+
+
 def test_limpar():
     c = mundo(2, 1)[0][:800]
     limpo, n = M.limpar(c)

@@ -23,6 +23,8 @@ São 4 regras em 3 grupos: 12 tentativas. Régua, para cada uma:
   3. pelo menos 60 operações no estudo e 20 na conferência
   "Candidata" passa em 1, 2 e 3. "Aprovada" tem também 99,6% de certeza nos dois períodos juntos (5% dividido por 12).
 Só informação: as 12 figuras uma por uma, e cada mercado sozinho.
+Segunda rodada em 30/12/2026: a primeira perdia as segundas-feiras de verão nos futuros e nas moedas (12% dos dias). Só a
+leitura da data mudou; nenhuma regra mudou. Os índices já estavam certos.
 """
 import datetime
 import json
@@ -64,7 +66,7 @@ def yahoo(codigo, de, ate):
             c = {}
             for t, *v in zip(r["timestamp"], z["open"], z["high"], z["low"], z["close"]):
                 if all(x and x > 0 for x in v):
-                    d = (t + fuso) // 86400 * DIA
+                    d = (t + fuso + 6 * 3600) // 86400 * DIA                              # o fuso vem sem horário de verão: sem as 6 horas, a segunda virava domingo
                     c[d] = [d] + v
             return [c[d] for d in sorted(c)]
         except Exception as e:
