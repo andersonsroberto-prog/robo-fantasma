@@ -1,0 +1,21 @@
+name: Histórico de 1 hora
+on:
+  workflow_dispatch:
+jobs:
+  baixar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix: { simbolo: [XAUUSD, USATECHIDXUSD, USA500IDXUSD, DEUIDXEUR] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: "hist-${{ matrix.simbolo }}-${{ github.run_id }}", restore-keys: "hist-${{ matrix.simbolo }}-" }
+      - run: python -u dukas.py ${{ matrix.simbolo }} 2010 2024 330
+      - uses: actions/cache/save@v4
+        if: always()
+        with: { path: historico, key: "hist-${{ matrix.simbolo }}-${{ github.run_id }}" }
