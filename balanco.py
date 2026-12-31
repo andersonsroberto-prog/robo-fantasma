@@ -56,7 +56,7 @@ CAPITAL, RISCO, VAGAS, ALAVANCA, PISO = 5000.0, .03, 5, 2.0, 3000.0
 ms = lambda s: int(datetime.datetime.fromisoformat(s + "T00:00:00+00:00").timestamp() * 1000)
 PERIODOS = [("estudo", ms("2021-01-01"), ms("2025-01-01")), ("conferencia", ms("2025-01-01"), ms("2025-12-01"))]
 DE, ATE = ms("2019-06-01"), ms("2026-01-01")
-QUEM = "robo-fantasma github.com/andersonsroberto-prog/robo-fantasma robo@users.noreply.github.com"
+QUEM = ("robo-fantasma " + os.environ.get("SEC_CONTATO", "")).strip()               # a SEC exige nome e e-mail de contato; o e-mail fica só no Secret do GitHub
 
 
 # ---- leitura
@@ -260,6 +260,8 @@ def dinheiro(ops, a, b):
 
 
 def ler_tudo():
+    if "@" not in QUEM:
+        sys.exit("Falta o Secret SEC_CONTATO, com o e-mail de contato que a SEC exige de quem lê os dados dela por programa.")
     ciks, quando = empresas()
     print(len(ciks), "empresas na lista de", quando, flush=True)
     assert 480 <= len(ciks) <= 520, "a lista do S&P 500 não foi lida direito"
