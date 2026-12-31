@@ -9,7 +9,7 @@ AGORA = T + 12 * 60000
 DEC = dict(fechou=T, robo=dict(estado="ordem", preco=3528.70, ordem=dict(preco=3510.0, stop=3471.0, alvo=3588.0)))
 MANDA = {Q.NOVA, Q.CANCELA, Q.FECHA}
 OFICIAL = {P.APP: "ApplicationAuthReq", P.CONTA: "AccountAuthReq", P.SIMBOLOS: "SymbolsListReq", P.SIMBOLO: "SymbolByIdReq", P.TITULAR: "TraderReq", P.LISTA: "GetAccountListByAccessTokenReq",
-           Q.NOVA: "NewOrderReq", Q.CANCELA: "CancelOrderReq", Q.FECHA: "ClosePositionReq", Q.ATIVOS: "AssetListReq", Q.ABERTAS: "ReconcileReq", Q.NEGOCIOS: "DealListReq", Q.CANDLES: "GetTrendbarsReq"}
+           Q.NOVA: "NewOrderReq", Q.CANCELA: "CancelOrderReq", Q.FECHA: "ClosePositionReq", Q.ATIVOS: "AssetListReq", Q.ABERTAS: "ReconcileReq", Q.NEGOCIOS: "DealListReq", Q.CANDLES: "GetTrendbarsReq", Q.TIQUES: "GetTickDataReq", Q.EM_ABERTO: "GetPositionUnrealizedPnLReq"}
 try:                                                 # com o pacote oficial por perto, confere cada mensagem contra a definição da cTrader
     sys.path.append("/tmp/ct/x")
     import types
@@ -26,7 +26,8 @@ class Corretora:
         self.saldo, self.preco, self.minimo, self.moeda = saldo, preco, minimo, moeda
         self.contas = contas or [dict(ctidTraderAccountId=1, isLive=True, traderLogin=111), dict(ctidTraderAccountId=2, isLive=False, traderLogin=222)]
         self.pos, self.ord, self.negocios, self.log, self.n = [], [], [], [], 100
-        self.executa_ao_cancelar = self.perde_stop = False
+        self.executa_ao_cancelar = self.perde_stop = self.sem_tique = False
+        self.aberto = 0
 
     def pede(self, t, **d):
         self.log.append((t, copy.deepcopy(d)))
@@ -43,6 +44,9 @@ class Corretora:
     t2112 = lambda s, d: dict(asset=[dict(assetId=7, name=s.moeda), dict(assetId=8, name="USD")])
     t2124 = lambda s, d: dict(position=copy.deepcopy(s.pos), order=copy.deepcopy(s.ord))
     t2133 = lambda s, d: dict(deal=[x for x in s.negocios if d["fromTimestamp"] <= x["executionTimestamp"] < d["toTimestamp"]], hasMore=False)
+
+    t2187 = lambda s, d: dict(positionUnrealizedPnL=[dict(positionId=9, grossUnrealizedPnL=str(s.aberto + 500), netUnrealizedPnL=str(s.aberto))] if s.aberto else [], moneyDigits=2)
+    t2145 = lambda s, d: dict(tickData=[] if s.sem_tique else [dict(timestamp=d["toTimestamp"] - 900, tick=round((s.preco + (.26 if d["type"] == 2 else -.26)) * 1e5)), dict(timestamp=-400, tick=1)], hasMore=False)
 
     def t2137(self, d):
         p = {41: self.preco, 5: .647}[d["symbolId"]]
@@ -136,6 +140,36 @@ def test_fecha_velha_e_desprotegida():
         c = Corretora(); c.poe(dict(symbolId=41, volume=200, label="robo-ouro", stopLoss=stop, takeProfit=3600.0, limitPrice=3505.0), "pos", quando=quando)
         r, m = roda(c)
         assert m[0][0] == Q.FECHA and m[0][1]["volume"] == 200 and texto in r["feito"][0] and not c.pos
+
+
+def test_queda_conta_a_posicao_aberta():
+    """Saldo intacto, mas a posição aberta perde muito: a trava tem de disparar. E o ganho aberto sobe o topo."""
+    c = Corretora(); c.aberto = -300001
+    r, m = roda(c, est=dict(topo=15000))
+    assert r["parado"] and not m and "20%" in r["motivo"] and r["saldo"] == 15000 and r["patrimonio"] == 11999.99 and r["aberto"] == -3000.01
+    c.aberto = -290000
+    assert not roda(c, est=dict(topo=15000))[0]["parado"]
+    c.aberto = 100000
+    assert roda(c)[0]["topo"] == 16000
+    c = Corretora(); c.t2187 = lambda d: dict(positionUnrealizedPnL=[dict(positionId=9)])
+    r, m = roda(c)
+    assert not m and "não informou" in r["motivo"] and r["aberto"] is None                     # sem o número, não abre nada
+
+
+def test_livro_de_execucao():
+    c = Corretora(); r, m = roda(c)
+    x, = r["livro"]
+    assert x["estado"] == "esperando" and (x["okx"], x["previsto"], x["pepper"], x["limite"]) == (3528.7, 3510.0, 3524.0, 3505.3) and (x["compra"], x["venda"]) == (3524.26, 3523.74) and x["ordem_id"] == c.ord[0]["orderId"]
+    c.negocios = [dict(executionTimestamp=AGORA + 1800000, label="robo-ouro", orderId=x["ordem_id"], executionPrice=3505.1), dict(executionTimestamp=AGORA + 1800000, label="", orderId=777, executionPrice=1.0)]
+    c.ord.clear()
+    r2, _ = roda(c, est=r, agora=AGORA + 3000000)
+    y, = r2["livro"]
+    assert y["estado"] == "entrou" and y["pago"] == 3505.1 and y["piorou"] == -.2 and r["livro"][0]["estado"] == "esperando"
+    c = Corretora(); r, _ = roda(c); c.ord.clear()
+    assert roda(c, est=r, agora=AGORA + 91 * 60000)[0]["livro"][0]["estado"] == "não entrou"
+    c = Corretora(); c.sem_tique = True
+    assert roda(c)[0]["livro"][0]["compra"] is None                                           # sem cotação, a ordem sai do mesmo jeito
+    assert roda(Corretora(), valer=False)[0]["livro"] == []
 
 
 def test_quando_nao_opera():

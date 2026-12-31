@@ -78,6 +78,8 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `financiamento.py` | Comprar a moeda e vender o futuro para receber a taxa de financiamento: 3 regras em 83 moedas, contra a renda fixa em dólar |
 | `erros.py` | O inverso de todas as regras, a autópsia de 61.650 operações e o Professor, que tenta aprender com elas |
 | `corrigida.py` | A regra corrigida pelos erros, um passo de cada vez |
+| `carteira.py` | Quem entra, quem fica de fora e quem passa na frente. O teste do passado e o Caçador ao vivo usam a mesma função |
+| `atraso.py` | O Caçador de 2021 a 2025 refeito com o preço real de 1 minuto, de 5 a 60 minutos depois da abertura |
 | `docs/erros.html` | Inverso, autópsia, regra corrigida, Professor e financiamento em 3D |
 | `aprendiz.py`, `aprendiz_vivo.py` | Crítico, Evolutor e Juiz: aprender com as operações fechadas. As respostas do Anderson ficam em `aprovacoes.json` |
 | `forca_teste.py` | Entrar só nos ativos mais fortes ou mais fracos: teste como filtro do Caçador |
@@ -147,6 +149,12 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - Valeram no estudo e em 2025: stop mais largo, candle de sinal grande e cheio, volume acima do normal. Mudaram de lado em 2025: Bitcoin na mesma tendência, já vir andando a favor e estar na ponta da faixa.
 - Professor (aprende com 28 informações quando seguir, inverter ou ficar fora): +$52 no que já tinha visto e −$3 nos quatro anos que não viu. 2025 sozinho deu +$7, com 88% de certeza. Reprovado.
 - Regra corrigida (rompimento e fundo ou topo duplo, com volume, stop de 1,5 oscilação e ordem limite): +$3 no estudo (75%) e −$3 em 2025 (38%). Antes das correções era +$2 e −$4. Reprovada, e 2026 não foi usado. Página em `docs/erros.html`.
+
+- Análise de fora, trazida pelo Anderson, conferida linha por linha. Os números batem: com o teto de 5 vagas, o Caçador de 2025 cai de +8,17 para +6,19 riscos. O teto recusou uma única operação em 5 anos, essa de 2025.
+- O sinal aparece ao vivo de 3 a 57 minutos depois da abertura (19 no meio, em 17 horas). Teste com o preço de 1 minuto: nas 289 operações de nota 9 ou 10, média de +0,105 risco na abertura e +0,115 vinte minutos depois. Em todas as 3.400 entradas, esperar 20 minutos mudou +0,013 por operação, com erro de 0,011: nada. O atraso não é o problema. O que falta é número: a certeza de lucro está em 87%, e com essa margem seriam precisas umas 500 operações para chegar a 95%.
+- Caçador ao vivo passou a gravar a hora e a cotação do momento em que viu cada sinal, com uma conta ao lado nesse preço. Sinal visto mais de uma hora depois é "replay" e fica fora dela. O painel mostra também as recusadas por falta de vaga. A regra e as duas contas não mudaram.
+- Evolutor mostra o efeito na conta de nota 9 ou 10. No passado, exigir candle forte mudou 35 de 289 decisões em 5 anos: evitou 24,9 riscos de perda, custou 17,7 de ganho, e quem entrou na vaga perdeu 3,3. Saldo de +3,95. Revisão sem dado suficiente fica no diário como inconclusiva.
+- Ponte da Pepperstone, ainda desligada: a trava de 20% passou a contar a posição aberta, e cada ordem entra num livro com o preço da OKX, a cotação da Pepperstone e o preço executado, ou "não entrou".
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 

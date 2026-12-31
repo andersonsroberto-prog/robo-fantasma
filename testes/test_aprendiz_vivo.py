@@ -62,6 +62,22 @@ def test_livro():
     assert [x["id"] for x in l] == ["OURO", "BTC01"] and V.anotar(l, dict(eventos=ev)) == l and V.anotar(l, None) == l and l[1]["motivo"] == "bateu no stop"
 
 
+def test_efeito():
+    """Os números conferidos em 31/12/2026: com o teto de 5 vagas, exigir candle forte mexe em 5 decisões de 2025 e soma 0,22 risco."""
+    ano = 1735689600000
+    ops = [dict(t, aberta=False, ate=t["ate"] + A.H1) for t in A.passado()]
+    f = dict(q=3, exige=1)
+    x = V.efeito([t for t in ops if ano <= t["desde"] < ano + 365 * DIA], f)
+    assert (x["sem"]["n"], x["sem"]["soma"], x["com"]["n"], x["com"]["soma"]) == (59, 6.19, 56, 6.41) and x["mudou"] == 5 and x["saldo"] == .22
+    assert x["evitou"] == dict(n=3, soma=3.29) and x["custou"] == dict(n=1, soma=1.96) and x["entrou"] == dict(n=1, soma=-1.11), x
+    assert V.efeito([], f)["mudou"] == 0
+
+
+def test_inconclusiva():
+    d = V.montar(cacador(5, 95, por_dia=.2), T0, T0 + 95 * DIA, {}, TESTE, [])
+    assert [x["tipo"] for x in d["diario"]] == ["inconclusiva"] and d["desafiante"]["efeito"]["sem"]["n"] >= 0
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

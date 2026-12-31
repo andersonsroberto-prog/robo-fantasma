@@ -11,7 +11,10 @@ A cada hora:
   3. troca a ordem de compra limite. Ela já nasce com stop e alvo na corretora e vence em 90 minutos: se o GitHub
      parar, a ordem some sozinha.
   4. com posição aberta, só vigia: confere stop e alvo, e fecha se passar de 7 dias.
-Travas: uma posição por vez, 1% de risco, no máximo o valor da conta em ouro, para tudo se cair 20% do topo.
+Travas: uma posição por vez, 1% de risco, no máximo o valor da conta em ouro, para tudo se cair 20% do topo. A queda conta o saldo mais o
+resultado da posição ainda aberta.
+Livro de execução: para cada sinal, o preço previsto na OKX, a cotação de compra e venda da Pepperstone, o preço da ordem e o que aconteceu
+com ela: entrou (e a que preço) ou venceu sem entrar.
 Só mexe no que tem a etiqueta do robô: o que o Anderson abrir na mão fica quieto.
 """
 import json
@@ -26,7 +29,7 @@ from motor import DIA
 AQUI = os.path.dirname(os.path.abspath(__file__))
 H1, ETIQUETA = 3600 * 1000, "robo-ouro"
 RISCO, PRAZO, VENCE, VELHA, DESVIO, TRAVA = .01, 7 * DIA, 90 * 60 * 1000, 2 * H1, .01, .20
-NOVA, CANCELA, FECHA, ATIVOS, ABERTAS, NEGOCIOS, CANDLES = 2106, 2108, 2111, 2112, 2124, 2133, 2137
+NOVA, CANCELA, FECHA, ATIVOS, ABERTAS, NEGOCIOS, CANDLES, TIQUES, EM_ABERTO = 2106, 2108, 2111, 2112, 2124, 2133, 2137, 2145, 2187
 COMPRA, LIMITE, ATE_DATA, HORA = 1, 2, 1, 9
 
 
@@ -51,6 +54,16 @@ class Demo:
         moeda = {int(a["assetId"]): a["name"] for a in self.pede(ATIVOS)["asset"]}[int(t["depositAssetId"])]
         return int(t["balance"]) / 10 ** int(t.get("moneyDigits", 2)), moeda
 
+    def em_aberto(self):
+        """Resultado das posições abertas da conta inteira, já com custos. Sem posição, zero."""
+        r = self.pede(EM_ABERTO)
+        return sum(int(p["netUnrealizedPnL"]) for p in r.get("positionUnrealizedPnL", [])) / 10 ** int(r.get("moneyDigits", 2))
+
+    def cotacao(self, agora):
+        """(compra, venda) do ouro agora, pela última cotação dos últimos 10 minutos. None se o mercado está parado."""
+        v = [self.pede(TIQUES, symbolId=self.ouro, type=q, fromTimestamp=agora - 10 * 60 * 1000, toTimestamp=agora).get("tickData", []) for q in (2, 1)]
+        return tuple(int(x[0]["tick"]) / 1e5 for x in v) if all(v) else None
+
     def fechamento(self, simbolo, hora):
         """Fechamento do candle de 1 hora que abriu em `hora`, ou None se o mercado não abriu."""
         v = self.pede(CANDLES, symbolId=simbolo, period=HORA, fromTimestamp=hora, toTimestamp=hora + H1).get("trendbar", [])
@@ -62,13 +75,15 @@ class Demo:
         eu = lambda x: x["tradeData"].get("label") == ETIQUETA and int(x["tradeData"]["symbolId"]) == self.ouro
         return [p for p in r.get("position", []) if eu(p)], [o for o in r.get("order", []) if eu(o) and not o.get("closingOrder") and o.get("orderType") in (LIMITE, "LIMIT")]
 
-    def fechados(self, desde, agora):
-        """Resultado das operações do robô já encerradas."""
+    def fechados(self, desde, agora, entradas=None):
+        """Resultado das operações do robô já encerradas. Em `entradas` ficam as execuções: {ordem: (hora, preço)}."""
         out, a = [], desde
         while a < agora:
             r = self.pede(NEGOCIOS, fromTimestamp=a, toTimestamp=min(a + 7 * DIA, agora), maxRows=500)
             for d in r.get("deal", []):
                 f = d.get("closePositionDetail")
+                if entradas is not None and not f and d.get("executionPrice"):
+                    entradas[int(d["orderId"])] = (int(d["executionTimestamp"]), d["executionPrice"])
                 if f and d.get("label") == ETIQUETA:
                     q = 10 ** int(f.get("moneyDigits", 2))
                     out.append(dict(ate=int(d["executionTimestamp"]), entrada=f["entryPrice"], saida=d.get("executionPrice"),
@@ -111,6 +126,17 @@ def protegida(x, casas=1e-6):
     return (x.get("stopLoss") or 0) > casas and (x.get("takeProfit") or 0) > casas
 
 
+def atualizar(livro, entradas, agora):
+    """O que aconteceu com cada ordem do livro. `piorou`: quanto o preço pago ficou acima do pedido (negativo é melhor)."""
+    for x in livro:
+        if x["estado"] == "esperando" and x["ordem_id"] in entradas:
+            t, p = entradas[x["ordem_id"]]
+            x.update(estado="entrou", quando=t, pago=p, piorou=round(p - x["limite"], 2))
+        elif x["estado"] == "esperando" and agora > x["visto"] + VENCE:
+            x["estado"] = "não entrou"
+    return livro[-300:]
+
+
 def rodada(demo, decisao, estado, agora, valer):
     """Uma passada. Devolve o novo estado, que vai para a página."""
     feito, manda = [], lambda texto, *a, **k: (feito.append(texto), demo.pede(*a, **k) if valer else None)
@@ -123,8 +149,15 @@ def rodada(demo, decisao, estado, agora, valer):
         por_ponto = 1.0
     else:
         raise RuntimeError(f"conta em {moeda}: só sei calcular em AUD ou USD")
-    topo = max(saldo, estado.get("topo", 0))
-    parado = estado.get("parado", False) or saldo <= topo * (1 - TRAVA)
+    try:
+        aberto = demo.em_aberto()
+    except (RuntimeError, KeyError, ValueError) as e:          # sem esse número não abre nada novo, mas segue vigiando o que já existe
+        print("sem o resultado em aberto:", e)
+        aberto = None
+    patrimonio = saldo + (aberto or 0)
+    topo = max(patrimonio, estado.get("topo", 0))
+    parado = estado.get("parado", False) or patrimonio <= topo * (1 - TRAVA)
+    livro = [dict(x) for x in estado.get("livro", [])]
     posicoes, ordens = demo.minhas()
     for p in posicoes:
         if not protegida(p):
@@ -144,6 +177,8 @@ def rodada(demo, decisao, estado, agora, valer):
         motivo = "já existe uma posição aberta"
     elif parado:
         motivo = "parado: a conta caiu 20% do topo"
+    elif aberto is None:
+        motivo = "a corretora não informou o resultado em aberto"
     elif repetida:
         motivo = "a ordem desta hora já foi mandada"
     else:
@@ -159,14 +194,27 @@ def rodada(demo, decisao, estado, agora, valer):
                         demo.pede(CANCELA, orderId=int(o["orderId"]))
                     raise RuntimeError("a corretora não confirmou a ordem com stop e alvo")
                 mandou = decisao["fechou"]
+                try:                                           # o livro é um extra: sem cotação, a ordem continua valendo
+                    cota = demo.cotacao(agora)
+                except (RuntimeError, KeyError, ValueError) as e:
+                    print("sem cotação:", e)
+                    cota = None
+                feita = ordens[0]["orderId"] if ordens else posicoes[0].get("tradeData", {}).get("orderId")
+                livro.append(dict(sinal=decisao["fechou"], visto=agora, okx=decisao["robo"]["preco"], previsto=decisao["robo"]["ordem"]["preco"], pepper=preco, compra=cota and cota[0], venda=cota and cota[1],
+                                  limite=ordem["limitPrice"], ordem_id=int(feita) if feita else None, estado="esperando"))
     desde = estado.get("desde", agora)
     pos = [dict(entrada=p.get("price"), oncas=int(p["tradeData"]["volume"]) / 100, stop=p.get("stopLoss"), alvo=p.get("takeProfit"), desde=int(p["tradeData"]["openTimestamp"])) for p in posicoes]
     if repetida and ordens and not ordem:
         o = ordens[0]
         ordem = dict(limitPrice=o.get("limitPrice"), stopLoss=o.get("stopLoss"), takeProfit=o.get("takeProfit"), volume=int(o["tradeData"]["volume"]))
-    return dict(desde=desde, mandou=mandou, visto=agora, valendo=valer, moeda=moeda, saldo=round(saldo, 2), topo=round(topo, 2), parado=parado, motivo=motivo, feito=feito, preco=preco,
+    entradas = {}
+    fechadas = demo.fechados(desde, agora, entradas) if agora > desde else []
+    if posicoes and livro and livro[-1]["estado"] == "esperando" and livro[-1]["ordem_id"] is None:       # entrou na mesma hora em que foi mandada
+        p = posicoes[0]
+        entradas[None] = (int(p["tradeData"]["openTimestamp"]), p.get("price"))
+    return dict(desde=desde, livro=atualizar(livro, entradas, agora), aberto=None if aberto is None else round(aberto, 2), patrimonio=round(patrimonio, 2), mandou=mandou, visto=agora, valendo=valer, moeda=moeda, saldo=round(saldo, 2), topo=round(topo, 2), parado=parado, motivo=motivo, feito=feito, preco=preco,
                 ordem=ordem and dict(preco=ordem["limitPrice"], stop=ordem["stopLoss"], alvo=ordem["takeProfit"], oncas=ordem["volume"] / 100), posicao=pos[0] if pos else None,
-                fechadas=demo.fechados(desde, agora) if agora > desde else [])
+                fechadas=fechadas)
 
 
 def principal(modo):
