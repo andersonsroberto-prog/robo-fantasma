@@ -123,7 +123,7 @@ def operar(s, f=(), custo=CUSTO, esperar=True, comparar=True):
         fin = lambda a, b, q, d: lado * tx.entre(int(p.t[a]), int(p.t[b])) * abs(q) / d if any(custo) else 0
         z, par = int(np.searchsorted(v.t, p.t[k], side="right")) - 1, []
         for m in P.ESPACOS if comparar else ():                      # a mesma aposta, na mesma moeda, em outro momento
-            if z + m < v.n and (w := int(onde[z + m])) + PRAZO < p.n and v.a[z] > 0:
+            if z + m < v.n and (w := int(onde[z + m])) + PRAZO < p.n and v.a[z] > 0 and v.a[z + m] > 0:
                 d = dist / v.a[z] * v.a[z + m]
                 rr, jj, _ = levar(p, w, float(p.o[w]), d, custo, esperar)
                 par.append(rr - fin(w, jj, p.o[w], d))
