@@ -36,7 +36,7 @@ const $=i=>document.getElementById(i),par=new URLSearchParams(location.search),{
 const pega=u=>fetch(u+'?'+floor(Date.now()/6e4)).then(r=>{if(!r.ok)throw r.status;return r.json()});
 const E=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),N=(x,d=0)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}),cls=x=>x<0?'neg':x>0?'pos':'';
 const D=x=>{const v=round(x*100);return `<span class="${cls(v)}">${v<0?'−':v>0?'+':''}$${abs(v)}</span>`},pc=x=>N(x*100)+'%';
-const PR=x=>N(x,x>=1000?0:x>=100?1:x>=1?3:5),dia=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',timeZone:'UTC'}),hora=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}).replace(':00','h').replace(':','h');
+const PR=x=>N(x,x>=1000?0:x>=100?1:x>=1?3:3-floor(Math.log10(x))),dia=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',timeZone:'UTC'}),hora=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}).replace(':00','h').replace(':','h');
 const METAL={XAU:'Ouro',XAG:'Prata',CL:'Petróleo'},nome=n=>METAL[n]||n;
 const VERDE='#36e39a',VERM='#ff5747',OURO='#ffd84a',AZUL='#6fa8ff';
 // ordem da fila, com a explicação de cada figura para quem compra; a venda é o espelho
