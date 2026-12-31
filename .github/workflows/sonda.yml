@@ -1,0 +1,14 @@
+name: Sonda
+on:
+  workflow_dispatch:
+  push:
+    paths: ["sonda.py"]
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -u sonda.py
