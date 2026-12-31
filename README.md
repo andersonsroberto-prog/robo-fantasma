@@ -75,6 +75,10 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `mercados.py`, `mercados_final.py` | 4 regras em 32 mercados no diário (índices, matérias-primas e moedas, preços do Yahoo) e a prova final da única candidata |
 | `mercados_hora.py`, `cacador_mundo.py`, `ouro_confere.py`, `dukas.py` | Robô do ouro e Caçador em ouro, índices e 22 mercados no gráfico de 1 hora, com o histórico da Dukascopy lido devagar e guardado só no cache |
 | `docs/mundo.html` | Globo em 3D com o resultado de cada regra em cada mercado |
+| `financiamento.py` | Comprar a moeda e vender o futuro para receber a taxa de financiamento: 3 regras em 83 moedas, contra a renda fixa em dólar |
+| `erros.py` | O inverso de todas as regras, a autópsia de 61.650 operações e o Professor, que tenta aprender com elas |
+| `corrigida.py` | A regra corrigida pelos erros, um passo de cada vez |
+| `docs/erros.html` | Inverso, autópsia, regra corrigida, Professor e financiamento em 3D |
 | `aprendiz.py`, `aprendiz_vivo.py` | Crítico, Evolutor e Juiz: aprender com as operações fechadas. As respostas do Anderson ficam em `aprovacoes.json` |
 | `forca_teste.py` | Entrar só nos ativos mais fortes ou mais fracos: teste como filtro do Caçador |
 | `pepper.py`, `pepper_ouro.py` | Ponte com a conta demo da Pepperstone (cTrader Open API) e o robô do ouro nela, espelhando a decisão da estação |
@@ -135,6 +139,15 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - **O robô do ouro não se confirma no ouro à vista.** Dukascopy, 1 hora, de 01/2010 a 12/2026: 347 operações, 36% de acerto, −5,6 riscos. No mesmo período em que o token XAUT da OKX dava +59 riscos em 157 operações, o ouro à vista deu cerca de +4 em 113. A diferença é o preço da OKX, que negocia no fim de semana e muda médias e oscilações; trocar o dia de Nova York por UTC não altera. **Os números anteriores do ouro (+152,90 e +394,40) valem para a OKX, não para a Pepperstone.** O robô segue ao vivo até o fim dos 90 dias, sem mudar.
 - **Caçador (notas 9 e 10) em mercado novo: reprovado.** Em Nasdaq, S&P e DAX ficou positivo (+0,16 em 65 operações, 42% de acerto), então a pergunta foi para 22 mercados que ele nunca viu, escrita antes: 340 operações de 2012 a 2024, 32% de acerto, −0,15 por operação, 27% e 54% de certeza. Índices −0,08, matérias-primas −0,09, moedas −0,22. O bom resultado nos 3 índices era amostra pequena. Nas criptos ele segue como o que chegou mais perto, sem aprovação.
 - Resumo do dia: as regras de gráfico que quase passaram nas criptos não ganham em nenhum outro mercado. Página em `docs/mundo.html`.
+**31/12/2026**
+
+- Financiamento (comprar a moeda, vender o futuro, receber a taxa), Bitcoin e Ethereum sempre ligados: 7,7% ao ano de 2021 a 2023 e 5,9% de 2024 a 2025, contra 2,4% e 4,6% da renda fixa em dólar. Certeza de 87% e 84%; precisava de 95% e 80%. Em 2025 rendeu 3,1%, menos que a renda fixa. As outras duas versões também reprovaram. É a primeira ideia com lucro nos dois períodos. O teste não mede corretora quebrando nem futuro fechado à força. 2026 continua guardado.
+- O inverso de todas as regras: 69 inversos (50 nas criptos, 15 no diário de outros mercados, 4 no gráfico de 1 hora), nenhum passou. Nas criptos, a cada $100 arriscados: regra −$7, lado contrário −$7, stop trocado por alvo −$4.
+- Autópsia de 61.650 operações, a cada $100: a direção rendeu +$1 antes da taxa, e a taxa levou $8,50. 31% dos stops foram violinada; 23% das perdas já tinham andado 1 risco a favor; 36% quase não andaram.
+- Valeram no estudo e em 2025: stop mais largo, candle de sinal grande e cheio, volume acima do normal. Mudaram de lado em 2025: Bitcoin na mesma tendência, já vir andando a favor e estar na ponta da faixa.
+- Professor (aprende com 28 informações quando seguir, inverter ou ficar fora): +$52 no que já tinha visto e −$3 nos quatro anos que não viu. 2025 sozinho deu +$7, com 88% de certeza. Reprovado.
+- Regra corrigida (rompimento e fundo ou topo duplo, com volume, stop de 1,5 oscilação e ordem limite): +$3 no estudo (75%) e −$3 em 2025 (38%). Antes das correções era +$2 e −$4. Reprovada, e 2026 não foi usado. Página em `docs/erros.html`.
+
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 
 **Combinado para quando houver um PC ligado o tempo todo:**
