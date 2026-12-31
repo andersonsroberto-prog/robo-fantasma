@@ -2,20 +2,11 @@ name: Ações depois do balanço, no passado
 on:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   testar:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-        with: { ref: main }
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: pip install -q numpy==2.2.6
-      - run: python -u testes/test_balanco.py
-      - run: python -u balanco.py
-      - run: |
-          git config user.name "robo" && git config user.email "robo@users.noreply.github.com"
-          git add docs && git diff --cached --quiet || git commit -m "Ações depois do balanço: resultado"
-          git pull --rebase && git push
+      - run: python3 -u sonda.py
