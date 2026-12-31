@@ -37,6 +37,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 import zoneinfo
 from bisect import bisect_left
@@ -66,6 +67,13 @@ def pegar(url, vezes=6):
             r = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": QUEM, "Accept-Encoding": "gzip"}), timeout=40)
             b = r.read()
             return gzip.decompress(b) if b[:2] == b"\x1f\x8b" else b
+        except urllib.error.HTTPError as e:
+            corpo = e.read()
+            corpo = gzip.decompress(corpo) if corpo[:2] == b"\x1f\x8b" else corpo
+            erro = f"{e.code}: " + re.sub(r"\s+", " ", re.sub(r"<style.*?</style>|<[^>]+>", " ", corpo.decode("utf-8", "replace"), flags=re.S))[:700]
+            if e.code in (401, 403):                                      # recusa não se contorna: para e mostra o motivo
+                break
+            time.sleep(2 * (k + 1))
         except Exception as e:
             erro = str(e)[:120]
             time.sleep(2 * (k + 1))
