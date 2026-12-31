@@ -1,0 +1,86 @@
+name: Aprender com os erros
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cripto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q numpy==2.2.6 scikit-learn==1.7.2
+      - run: python -u testes/test_erros.py
+      - run: python -u erros.py cripto
+      - run: |
+          git config user.name "robo" && git config user.email "robo@users.noreply.github.com"
+          git add docs && git diff --cached --quiet || git commit -m "Erros: cripto"
+          git pull --rebase && git push
+  outros:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-USA30IDXUSD-ultimo, restore-keys: hist-USA30IDXUSD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-GBRIDXGBP-ultimo, restore-keys: hist-GBRIDXGBP- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-FRAIDXEUR-ultimo, restore-keys: hist-FRAIDXEUR- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-EUSIDXEUR-ultimo, restore-keys: hist-EUSIDXEUR- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-JPNIDXJPY-ultimo, restore-keys: hist-JPNIDXJPY- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-AUSIDXAUD-ultimo, restore-keys: hist-AUSIDXAUD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-HKGIDXHKD-ultimo, restore-keys: hist-HKGIDXHKD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-CHEIDXCHF-ultimo, restore-keys: hist-CHEIDXCHF- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-XAGUSD-ultimo, restore-keys: hist-XAGUSD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-COPPERCMDUSD-ultimo, restore-keys: hist-COPPERCMDUSD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-BRENTCMDUSD-ultimo, restore-keys: hist-BRENTCMDUSD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-LIGHTCMDUSD-ultimo, restore-keys: hist-LIGHTCMDUSD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-EURUSD-ultimo, restore-keys: hist-EURUSD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-GBPUSD-ultimo, restore-keys: hist-GBPUSD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-USDJPY-ultimo, restore-keys: hist-USDJPY- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-AUDUSD-ultimo, restore-keys: hist-AUDUSD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-USDCAD-ultimo, restore-keys: hist-USDCAD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-USDCHF-ultimo, restore-keys: hist-USDCHF- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-NZDUSD-ultimo, restore-keys: hist-NZDUSD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-EURJPY-ultimo, restore-keys: hist-EURJPY- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-GBPJPY-ultimo, restore-keys: hist-GBPJPY- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-EURGBP-ultimo, restore-keys: hist-EURGBP- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-USATECHIDXUSD-ultimo, restore-keys: hist-USATECHIDXUSD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-USA500IDXUSD-ultimo, restore-keys: hist-USA500IDXUSD- }
+      - uses: actions/cache/restore@v4
+        with: { path: historico, key: hist-DEUIDXEUR-ultimo, restore-keys: hist-DEUIDXEUR- }
+      - run: pip install -q numpy==2.2.6
+      - run: python -u erros.py diario
+      - run: python -u erros.py hora
+      - run: |
+          git config user.name "robo" && git config user.email "robo@users.noreply.github.com"
+          git add docs && git diff --cached --quiet || git commit -m "Erros: outros mercados"
+          git pull --rebase && git push
