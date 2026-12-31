@@ -151,8 +151,12 @@ def principal():
             anos = {y: round(sum(t["r"] for t in x if time.gmtime(t["t"] / 1000).tm_year == y), 1) for y in range(2010, 2025)}
             cada[f"{nome}|{regra}"] = dict(P.linha(x), anos=anos)
             print("MERCADO", f"{nome:12}{regra:9}", cada[f"{nome}|{regra}"], flush=True)
+    # conferência do programa: de 07/2022 em diante o lucro do robô do ouro já era conhecido pelos preços da OKX. Não muda veredito nenhum
+    ouro = operar(dukas.ler("XAUUSD"), MERCADOS["XAUUSD"][2])
+    depois = {n: P.linha([t for t in ouro["recuo"] if a <= t["t"] < b]) for n, a, b in (("07/2022 a 12/2024", M.ms("2022-07-01"), M.ms("2025-01-01")), ("só 2024", M.ms("2024-01-01"), M.ms("2025-01-01")))}
+    print("CONFERÊNCIA ouro", depois, flush=True)
     with open(os.path.join(M.AQUI, "docs", "mercados_hora.json"), "w", encoding="utf-8") as f:
-        json.dump(dict(feito=int(time.time() * 1000), regras=REGRAS, resultado=r, mercados=cada, tentativas=TENTATIVAS, horas={MERCADOS[c][0]: [len(s), s[0][0], s[-1][0]] for c, s in base.items()}), f, ensure_ascii=False)
+        json.dump(dict(feito=int(time.time() * 1000), regras=REGRAS, resultado=r, mercados=cada, ouro_depois=depois, tentativas=TENTATIVAS, horas={MERCADOS[c][0]: [len(s), s[0][0], s[-1][0]] for c, s in base.items()}), f, ensure_ascii=False)
 
 
 if __name__ == "__main__":
