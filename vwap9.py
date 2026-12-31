@@ -63,8 +63,8 @@ def baixar_duka(simbolo, de, ate, limite_min):
                 except Exception as e:
                     con, falhas = None, falhas + 1
                     print(d, str(e)[:60], flush=True)
-                    time.sleep(4 * (k + 1))
-            time.sleep(.15)
+                    time.sleep(10 * (k + 1))
+            time.sleep(.5)
         if d.day == 1 and d.month in (1, 7):
             print(simbolo, d, novos, "arquivos", falhas, "falhas", round((time.time() - t0) / 60, 1), "min", flush=True)
         d += datetime.timedelta(1)
@@ -185,7 +185,7 @@ def principal(mercado):
         b = next(x for x in r if x[0] == "BTCUSDT")
         z["bitcoin"] = dict(retrato(b[2]), sem_custo=retrato(b[3]))
     else:
-        assert baixar_duka(SIMBOLO[mercado], 2021, 2025, 40), "não deu tempo de baixar tudo"
+        assert baixar_duka(SIMBOLO[mercado], 2021, 2025, 150), "não deu tempo de baixar tudo"
         a = tres(ler_duka(SIMBOLO[mercado]))
         s = sessao(a[:, 0], mercado)
         dias = len(np.unique(s[s >= 0]))
