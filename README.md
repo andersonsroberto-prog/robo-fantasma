@@ -72,6 +72,9 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `docs/laboratorio.html` | Laboratório em 3D: os 42 ativos por força e, acima, o DNA da regra com os seis agentes |
 | `priceaction.py`, `priceaction_vivo.py` | Price action: 12 figuras como regra exata, o teste delas e o radar de 4 em 4 horas nos 42 ativos |
 | `docs/priceaction.html` | As 12 figuras em 3D, num caso real do Bitcoin, com o placar do teste e o radar |
+| `mercados.py`, `mercados_final.py` | 4 regras em 32 mercados no diário (índices, matérias-primas e moedas, preços do Yahoo) e a prova final da única candidata |
+| `mercados_hora.py`, `cacador_mundo.py`, `ouro_confere.py`, `dukas.py` | Robô do ouro e Caçador em ouro, índices e 22 mercados no gráfico de 1 hora, com o histórico da Dukascopy lido devagar e guardado só no cache |
+| `docs/mundo.html` | Globo em 3D com o resultado de cada regra em cada mercado |
 | `aprendiz.py`, `aprendiz_vivo.py` | Crítico, Evolutor e Juiz: aprender com as operações fechadas. As respostas do Anderson ficam em `aprovacoes.json` |
 | `forca_teste.py` | Entrar só nos ativos mais fortes ou mais fracos: teste como filtro do Caçador |
 | `pepper.py`, `pepper_ouro.py` | Ponte com a conta demo da Pepperstone (cTrader Open API) e o robô do ouro nela, espelhando a decisão da estação |
@@ -126,13 +129,19 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - Conferência em mercado inventado antes dos preços reais: a primeira versão da comparação sorteava entre os candles em que a tendência continuou e dava vantagem falsa ao inside bar e ao NR7. Corrigida. Em 60 mercados de pura sorte, 15% deram alguma falsa "candidata" e 7% alguma falsa "aprovada", o esperado para 24 tentativas.
 - Radar em `docs/priceaction.html`: só leitura, não abre operação nem fantasma. 2026 continua guardado.
 
+- **Outros mercados** (pedido do Anderson: índices etc.). As regras que chegaram mais perto nas criptos, sem ajuste, em 12 índices, 10 matérias-primas e 10 moedas, candles diários de 2005 a 2024. **11 de 12 reprovadas.** A pista dos rompimentos de 30/12 não se confirmou fora das criptos (−0,09 risco por operação em 8 mil; 48% de certeza juntando tudo). Stop móvel (Canal de 20 dias): −0,11. Momento de 28 dias: −0,08. Vender índice foi o pior de tudo: −0,21 a −0,76 por operação.
+- Momento de 12 meses em matérias-primas virou candidata (98,5% e 80,8%) e foi para a prova final em 2025 e 2026, com critério escrito antes: +7,8 riscos em 49 operações, mas 54% de certeza, e pedia 80%. **Não passou.** Sem as 5 maiores operações, 2005 a 2024 dá prejuízo, e com 9, 15 e 18 meses a regra perde. Os preços de 2025 e 2026 das matérias-primas estão gastos; os de índices e moedas seguem guardados.
+- Erro corrigido no caminho: a primeira rodada perdia as segundas-feiras de verão nos futuros e moedas (12% dos dias). A regra não mudou, só a leitura da data.
+- **O robô do ouro não se confirma no ouro à vista.** Dukascopy, 1 hora, de 01/2010 a 12/2026: 347 operações, 36% de acerto, −5,6 riscos. No mesmo período em que o token XAUT da OKX dava +59 riscos em 157 operações, o ouro à vista deu cerca de +4 em 113. A diferença é o preço da OKX, que negocia no fim de semana e muda médias e oscilações; trocar o dia de Nova York por UTC não altera. **Os números anteriores do ouro (+152,90 e +394,40) valem para a OKX, não para a Pepperstone.** O robô segue ao vivo até o fim dos 90 dias, sem mudar.
+- **Caçador (notas 9 e 10) em mercado novo: reprovado.** Em Nasdaq, S&P e DAX ficou positivo (+0,16 em 65 operações, 42% de acerto), então a pergunta foi para 22 mercados que ele nunca viu, escrita antes: 340 operações de 2012 a 2024, 32% de acerto, −0,15 por operação, 27% e 54% de certeza. Índices −0,08, matérias-primas −0,09, moedas −0,22. O bom resultado nos 3 índices era amostra pequena. Nas criptos ele segue como o que chegou mais perto, sem aprovação.
+- Resumo do dia: as regras de gráfico que quase passaram nas criptos não ganham em nenhum outro mercado. Página em `docs/mundo.html`.
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 
 **Combinado para quando houver um PC ligado o tempo todo:**
 
 1. Central de comando em tela cheia: estação, Sala de Previsão e Relatório das 7h, com os robôs rodando no próprio PC.
 2. MetaTrader 5 em conta demo da Pepperstone, com a estação lendo a conta direto da corretora.
-3. Testar as regras no ouro (XAUUSD) com a mesma régua das criptos, começando pela compra no recuo com o ouro de antes de 2022. Robô fantasma só se alguma passar.
+3. ~~Testar a compra no recuo com o ouro de antes de 2022.~~ Feito em 30/12/2026 com a Dukascopy: não passou.
 4. Treinar o Kronos com cripto só se aparecer um motivo novo: ele já perdeu na direção, na escolha das entradas e no tamanho do movimento, e quem treinou relata que a direção quase não melhora. Dá para treinar de graça no Kaggle, sem comprar placa.
 5. Conferir a ordem no ajuste no mini índice, com os preços da B3 pelo MetaTrader de uma corretora brasileira.
 6. Risco de no máximo 1% por operação e stop gravado na corretora.
