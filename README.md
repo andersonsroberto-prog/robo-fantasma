@@ -72,6 +72,8 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `docs/laboratorio.html` | Laboratório em 3D: os 42 ativos por força e, acima, o DNA da regra com os seis agentes |
 | `priceaction.py`, `priceaction_vivo.py` | Price action: 12 figuras como regra exata, o teste delas e o radar de 4 em 4 horas nos 42 ativos |
 | `docs/priceaction.html` | As 12 figuras em 3D, num caso real do Bitcoin, com o placar do teste e o radar |
+| `metade.py` | Desafio 1 do Anderson: preço parado, saída e compra na metade da subida, no 4 horas |
+| `sma20.py` | Desafio 2 do Anderson: acima da média de 20 comprado, abaixo vendido, no 1 hora |
 | `mercados.py`, `mercados_final.py` | 4 regras em 32 mercados no diário (índices, matérias-primas e moedas, preços do Yahoo) e a prova final da única candidata |
 | `mercados_hora.py`, `cacador_mundo.py`, `ouro_confere.py`, `dukas.py` | Robô do ouro e Caçador em ouro, índices e 22 mercados no gráfico de 1 hora, com o histórico da Dukascopy lido devagar e guardado só no cache |
 | `docs/mundo.html` | Globo em 3D com o resultado de cada regra em cada mercado |
