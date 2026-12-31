@@ -75,6 +75,8 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `mercados.py`, `mercados_final.py` | 4 regras em 32 mercados no diário (índices, matérias-primas e moedas, preços do Yahoo) e a prova final da única candidata |
 | `mercados_hora.py`, `cacador_mundo.py`, `ouro_confere.py`, `dukas.py` | Robô do ouro e Caçador em ouro, índices e 22 mercados no gráfico de 1 hora, com o histórico da Dukascopy lido devagar e guardado só no cache |
 | `docs/mundo.html` | Globo em 3D com o resultado de cada regra em cada mercado |
+| `financiamento_vivo.py` | Robô do financiamento ao vivo, em conta fantasma: três contas de US$ 1.000 na OKX, com a mesma classe do teste. Vale a conta "sempre" |
+| `docs/financiamento.html` | O robô do financiamento em 3D: a gangorra de cada moeda, o cofre das taxas e a prova de 90 dias |
 | `financiamento.py` | Comprar a moeda e vender o futuro para receber a taxa de financiamento: 3 regras em 83 moedas, contra a renda fixa em dólar |
 | `erros.py` | O inverso de todas as regras, a autópsia de 61.650 operações e o Professor, que tenta aprender com elas |
 | `corrigida.py` | A regra corrigida pelos erros, um passo de cada vez |
@@ -155,6 +157,10 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - Caçador ao vivo passou a gravar a hora e a cotação do momento em que viu cada sinal, com uma conta ao lado nesse preço. Sinal visto mais de uma hora depois é "replay" e fica fora dela. O painel mostra também as recusadas por falta de vaga. A regra e as duas contas não mudaram.
 - Evolutor mostra o efeito na conta de nota 9 ou 10. No passado, exigir candle forte mudou 35 de 289 decisões em 5 anos: evitou 24,9 riscos de perda, custou 17,7 de ganho, e quem entrou na vaga perdeu 3,3. Saldo de +3,95. Revisão sem dado suficiente fica no diário como inconclusiva.
 - Ponte da Pepperstone, ainda desligada: a trava de 20% passou a contar a posição aberta, e cada ordem entra num livro com o preço da OKX, a cotação da Pepperstone e o preço executado, ou "não entrou".
+
+- Robô do financiamento no ar às 8h55 de Fortaleza, em conta fantasma, a pedido do Anderson. Antes de ligar, o programa ao vivo foi comparado com o do teste em quatro mercados inventados: mesmas operações, diferença menor que 0,0002%. Vale a conta "sempre" (Bitcoin e Ethereum ligados o tempo todo), com revisão em 31/03/2027: render mais que o título de 3 meses dos Estados Unidos, queda de no máximo 2% e nenhuma liquidação. As contas "paga" e "varre" só informam.
+- Começou numa fase fraca: na média de 7 dias, o Bitcoin paga 3,1% ao ano na OKX e o Ethereum 2,3%, o que dá 1,8% sobre a conta, contra 4,3% da renda fixa. A entrada custou US$ 1,04.
+- A OKX não publica os fechamentos forçados, então a página acompanha o fundo de proteção dela, que encolhe antes deles.
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 
