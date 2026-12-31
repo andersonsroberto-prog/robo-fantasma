@@ -75,6 +75,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `metade.py` | Desafio 1 do Anderson: preço parado, saída e compra na metade da subida, no 4 horas |
 | `sma20.py` | Desafio 2 do Anderson: acima da média de 20 comprado, abaixo vendido, no 1 hora |
 | `duas_medias.py` | Desafio 3 do Anderson: duas SMAs, 138 combinações, períodos escolhidos com o passado e provados no ano seguinte |
+| `lateral.py` | Filtro de mercado lateral (ADX de 14 abaixo de 25 não abre posição) na SMA de 20 e nas duas SMAs |
 | `mercados.py`, `mercados_final.py` | 4 regras em 32 mercados no diário (índices, matérias-primas e moedas, preços do Yahoo) e a prova final da única candidata |
 | `mercados_hora.py`, `cacador_mundo.py`, `ouro_confere.py`, `dukas.py` | Robô do ouro e Caçador em ouro, índices e 22 mercados no gráfico de 1 hora, com o histórico da Dukascopy lido devagar e guardado só no cache |
 | `docs/mundo.html` | Globo em 3D com o resultado de cada regra em cada mercado |

@@ -68,7 +68,18 @@ def posicao(f, jeito, mr, ml):
     return np.where(mr > ml, 1, np.where(mr < ml, -1, 0))
 
 
-def correr(s, custo, f=(), por_dia=0.0):
+def esperar_porta(lado, porta):
+    """Posição nova só abre com a porta aberta; a que já existe segue até o próprio sinal de saída."""
+    n = len(lado)
+    if not n:
+        return lado
+    muda = np.concatenate([[True], lado[1:] != lado[:-1]])
+    inicio = np.maximum.accumulate(np.where(muda, np.arange(n), 0))
+    livre = np.minimum.accumulate(np.where(porta, np.arange(n), n)[::-1])[::-1]          # primeira hora livre a partir de cada uma
+    return np.where(np.arange(n) >= livre[inicio], lado, 0)
+
+
+def correr(s, custo, f=(), por_dia=0.0, porta=None):
     """(retorno por dia [combinação, dia], operações por combinação [(dia da entrada, resultado)], dias com preço)."""
     dias, ops, tem = np.zeros((len(GRADE), D1 - D0)), [], np.zeros(D1 - D0, dtype=bool)
     tx, base = V.Taxas(list(f)), {}
@@ -78,11 +89,12 @@ def correr(s, custo, f=(), por_dia=0.0):
         k = np.searchsorted(tx.t, np.append(t, t[-1]), side="right")
         pago = tx.s[k[1:]] - tx.s[k[:-1]] if custo and len(tx.t) else np.zeros(len(t))
         d = t // DIA - D0
-        base[g] = t, o, c, x / o - 1, pago, d, {n: media(c, n) for n in set(RAPIDAS + LENTAS)}
+        base[g] = t, o, c, x / o - 1, pago, d, {n: media(c, n) for n in set(RAPIDAS + LENTAS)}, porta(s, h) if porta else None
         tem[np.unique(d[(d >= 0) & (d < D1 - D0)])] = True
     for q, (g, jeito, r, l) in enumerate(GRADE):
-        t, o, c, ret, pago, d, m = base[g]
-        lado = np.concatenate([[0], posicao(c, jeito, m[r], m[l])[:-1]])       # decide no fechamento, vale no candle seguinte
+        t, o, c, ret, pago, d, m, aberta = base[g]
+        lado = posicao(c, jeito, m[r], m[l])
+        lado = np.concatenate([[0], (lado if aberta is None else esperar_porta(lado, aberta))[:-1]])       # decide no fechamento, vale no candle seguinte
         antes = np.concatenate([[0], lado[:-1]])
         espera = np.concatenate([[0], np.diff(t)]) / DIA                       # noites e fins de semana contam no financiamento
         z = lado * ret - custo * np.abs(lado - antes) - lado * pago - (por_dia * np.abs(antes) * espera if custo else 0)
@@ -130,7 +142,7 @@ def medir(x, ops=None, de=0):
     return r
 
 
-def prova(dias, ops):
+def prova(dias, ops, guarda=None):
     """Anda ano a ano: escolhe com o passado, opera o ano seguinte."""
     fora, feitas, passos = np.zeros(ANOS[-1]), {}, []
     for k in range(1, 5):
@@ -144,6 +156,8 @@ def prova(dias, ops):
     e = medir(fora[ANOS[1]:ANOS[4]], np.concatenate([feitas[k] for k in (1, 2, 3)]), ANOS[1])
     c = medir(fora[ANOS[4]:], feitas[4], ANOS[4])
     t = medir(fora[ANOS[1]:], np.concatenate(list(feitas.values())), ANOS[1])
+    if guarda is not None:
+        guarda.append(fora)
     melhor = int(np.argmax(dias.mean(1) / np.maximum(dias.std(1), 1e-9)))
     return dict(passos=passos, prova=e, conferencia=c, tudo=t, passou=bool(e["soma"] > 0 and c["soma"] > 0 and e["certeza"] >= .95 and c["certeza"] >= .80),
                 enganosa=dict(escolha=nome(GRADE[melhor]), **medir(dias[melhor], ops[melhor][1][ops[melhor][0] >= 0])), com_lucro=int((dias.sum(1) > 0).sum()), combinacoes=len(GRADE))
