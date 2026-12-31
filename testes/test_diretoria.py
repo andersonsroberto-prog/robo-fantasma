@@ -109,6 +109,16 @@ def test_ouro_entra_na_conta():
     assert "Ouro" not in D.resultados(d, o) and D.auditar(d, o, diario(.5), T)["posicoes"] == 1
 
 
+def test_financiamento():
+    d, o = mundo([-1, 0, 0, 0, 0])
+    antes, r0 = D.auditar(d, o, diario(.5), T), D.resultados(d, o)
+    o["financiamento"] = dict(vale="sempre", capital=1000.0, contas=dict(sempre=dict(total=1003.456, pos=[dict(folga=.46), dict(folga=.12)]), paga=dict(total=5, pos=[])))
+    r, x = D.auditar(d, o, diario(.5), T), D.resultados(d, o)
+    g = next(k for k in r["regras"] if k["nome"] == "Garantia do financiamento")
+    assert x["Financiamento"] == 3.46 and {k: v for k, v in x.items() if k in r0} == r0 and r["exposto"] == antes["exposto"]
+    assert not g["ok"] and "12%" in g["texto"] and r["alertas"] == antes["alertas"] + 1
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

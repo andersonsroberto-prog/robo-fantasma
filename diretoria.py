@@ -17,7 +17,7 @@ FUSO = -3 * H1                                                    # Fortaleza
 HORA = 7
 TAXA = 0.0005
 TAXA_OURO = 0.000025                                             # Pepperstone, a mesma de ouro.py
-LIMITES = dict(stops=.03, lado=.80, moeda=.40, apostas=2.0, alavancagem=1.0)
+LIMITES = dict(garantia=.15, stops=.03, lado=.80, moeda=.40, apostas=2.0, alavancagem=1.0)
 LADO = {1: "comprado", -1: "vendido"}
 
 
@@ -84,6 +84,8 @@ def resultados(dados, orb):
            "Tendência": round(dados["tendencia"]["resultado"], 2)}
     if ouro := cofre(orb):
         out["Ouro"] = round(ouro[0]["fechado"] + aberto("Ouro"), 2)
+    if fin := orb.get("financiamento"):                              # só a conta que vale; as outras duas informam
+        out["Financiamento"] = round(fin["contas"][fin["vale"]]["total"] - fin["capital"], 2)
     return out
 
 
@@ -144,6 +146,10 @@ def auditar(dados, orb, diario, agora):
         ("Robôs parados por perda", not parados, ", ".join(parados) if parados else "nenhum"),
         ("Dados em dia", velho < 3 * H1, "última rodada em dia" if velho < 3 * H1 else f"último preço tem {velho // H1} horas"),
     ]
+    # o robô do financiamento não aposta em preço: fica fora do dinheiro exposto, e o risco dele é a garantia do contrato
+    if fin := orb.get("financiamento"):
+        folga = min((p["folga"] for p in fin["contas"][fin["vale"]]["pos"]), default=None)
+        regras.append(("Garantia do financiamento", folga is None or folga >= LIMITES["garantia"], "nada aberto" if folga is None else f"o preço pode subir {pct(folga, 0)} antes de o contrato ser liquidado. Mínimo: {pct(LIMITES['garantia'], 0)}"))
     if passou:
         regras.insert(1, ("Preço além do stop", False, ", ".join(sorted({f"{nome_moeda(x['moeda'])} ({x['robo']})" for x in passou})) + ": sai na próxima rodada"))
     return dict(posicoes=len(pos), capital=cap, exposto=round(bruto, 2), stops=round(stops, 2), lado=round(lado, 3), quais=qual if pos else None, moedas=len(por), apostas=round(apostas, 2) if ms else None,
@@ -236,6 +242,7 @@ def relatorio(dados, orb, risco, contras, antes, agora, kronos=None):
 def principal():
     agora = int(time.time() * 1000)
     dados, orb = ler_json("dados.json"), ler_json("orbita.json")
+    orb["financiamento"] = ler_json("financiamento_vivo.json")
     diario = {m: okx.candles(m, agora - 75 * DIA, None, okx.ler, "1Dutc") for m in okx.MOEDAS}
     try:                                                             # sem o diário do ouro, ele só fica fora da conta de apostas
         diario["XAU"] = okx.candles("XAU", agora - 75 * DIA, None, okx.ler, "1Dutc")
