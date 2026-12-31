@@ -70,6 +70,8 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `diretoria.py` | Auditor de risco, Advogado do contra e Relatório das 7h |
 | `kronos_motor.py`, `kronos_vivo.py` | Kronos (modelo de IA para candles, licença MIT) rodando ao vivo a cada 4 horas; os leques ficam no ramo `previsoes` |
 | `docs/laboratorio.html` | Laboratório em 3D: os 42 ativos por força e, acima, o DNA da regra com os seis agentes |
+| `priceaction.py`, `priceaction_vivo.py` | Price action: 12 figuras como regra exata, o teste delas e o radar de 4 em 4 horas nos 42 ativos |
+| `docs/priceaction.html` | As 12 figuras em 3D, num caso real do Bitcoin, com o placar do teste e o radar |
 | `aprendiz.py`, `aprendiz_vivo.py` | Crítico, Evolutor e Juiz: aprender com as operações fechadas. As respostas do Anderson ficam em `aprovacoes.json` |
 | `forca_teste.py` | Entrar só nos ativos mais fortes ou mais fracos: teste como filtro do Caçador |
 | `pepper.py`, `pepper_ouro.py` | Ponte com a conta demo da Pepperstone (cTrader Open API) e o robô do ouro nela, espelhando a decisão da estação |
@@ -117,6 +119,12 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - **Crítico e Evolutor** (post de matheushunoff que o Anderson mandou, com prova antes de mudar). 3.452 entradas do Caçador, de todas as notas, em 20 criptos de 2021 a 2025, vividas na ordem em que aconteceram. Regra fixa: −0,10 risco por operação em 3.086. Método do post, que troca a cada revisão pelo melhor backtest: 11 mudanças empilhadas, sobraram 86 operações, −0,04, 63% de certeza de que ajudou. O nosso, uma mudança por vez e só com prova em operações novas: 1 mudança em 5 anos ("só com candle de confirmação forte"), −0,06 em 2.192, 91,5% de certeza. A régua pedia 95%: **aprender com os erros não está provado**, e nenhum dos três deu lucro.
 - A pista do candle forte foi bem de 2021 a 2023 (+0,08, +0,24 e +0,29 risco por operação) e mal em 2024 e 2025 (−0,29 e −0,02). Entrou como primeiro desafiante ao vivo, do zero, desde 30/12/2026. Primeira revisão em 30/03/2027. Nada muda sem o Anderson aprovar.
 - Força relativa de 7 dias como filtro do Caçador (vídeo de arwazaz_): **reprovada**. Os líderes renderam mais que os outros com 91,4% de certeza no estudo e 60% em 2025 (pedia 95% e 80%), e perderam nos dois períodos. Fica só como desenho no Laboratório.
+
+- **Price action** (pedido do Anderson: procurar documentação na web, implementar e testar). 12 figuras escritas como regra antes do resultado: pin bar, engolfo e estrela em zona de suporte ou resistência, inside bar, segunda entrada de Al Brooks, rompeu e retestou, rompimento falso (Turtle Soup), fair value gap, order block, rompimento de 20 candles, fundo e topo duplo e NR7. Gráficos de 4 horas e 1 dia, alvo de 2 vezes o risco, 20 criptos, 61.845 operações de 2021 a 2025. **Nenhuma das 24 passou.** Mais perto: rompimento de 20 candles no diário (+0,115 risco por operação em 969 e 95,6% de certeza no estudo; −0,008 em 190 e 65,7% em 2025) e fundo ou topo duplo no diário (lucro nos dois períodos, +0,129 e +0,093, mas só 70,7% e 63,9% de certeza).
+- Achado no mesmo teste, agrupado depois de ver o resultado (pista, não prova): as três figuras de rompimento renderam 0,07 risco a mais que entrar em outra hora da mesma tendência, nos 5 anos, com 99,8% de certeza, e mesmo assim terminam em −0,008, porque a taxa leva a vantagem. Reversão (pin bar, engolfo, estrela, rompimento falso) e continuação não ganharam da comparação. Estar numa zona de suporte ou resistência quase não mudou o pin bar e o engolfo no 4 horas. Combina com testes publicados na web, que também acharam rompimento melhor que repique em zona.
+- Exigir uma dessas figuras nas 24 horas antes da entrada não melhorou o Caçador: 80,1% e 16,2% de certeza.
+- Conferência em mercado inventado antes dos preços reais: a primeira versão da comparação sorteava entre os candles em que a tendência continuou e dava vantagem falsa ao inside bar e ao NR7. Corrigida. Em 60 mercados de pura sorte, 15% deram alguma falsa "candidata" e 7% alguma falsa "aprovada", o esperado para 24 tentativas.
+- Radar em `docs/priceaction.html`: só leitura, não abre operação nem fantasma. 2026 continua guardado.
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 

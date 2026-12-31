@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Price action</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Price action"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#05060d">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#0a1118;--luz:#ffd84a;--mut:#b6c3cf;--pos:#7dffc0;--neg:#ff9d94}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden;background:#05060d;color:#fff;font:500 15px/1.45 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button,a{font-family:inherit;cursor:pointer}
+#topo{position:fixed;inset:0 0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;text-shadow:0 1px 8px #000a}
+h1{font-size:15px;font-weight:700;line-height:1.2;margin:0}#valor{font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.02em}#sub{font-size:14px;color:#dbe4ec;line-height:1.4;max-width:34ch}
+#topo a{pointer-events:auto;flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:10px;background:var(--luz);color:var(--ink);font-weight:800;text-decoration:none;text-shadow:none}
+#baixo{position:fixed;inset:auto 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom));pointer-events:none;background:linear-gradient(#05060d00,#05060de6 60px)}#baixo>*{pointer-events:auto}
+#ficha{margin:0 12px 10px;background:#0b141af2;border-radius:16px;padding:14px 16px;max-height:36vh;overflow-y:auto;overscroll-behavior:contain}
+.l{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #ffffff1c}.l:first-child{border:0;padding-top:0}.l small{display:block;color:var(--mut);font-size:13px}.l span{flex:1}.l b{flex:none;font-weight:800;text-align:right;white-space:nowrap}
+.leque_{display:block;width:100%;height:auto;margin:6px 0 2px;background:#060d12;border-radius:10px}.leque path{fill:none;stroke-width:1.1;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:anda 1.8s ease-out forwards}.leque text{font:700 11px Manrope,system-ui,sans-serif}@keyframes anda{to{stroke-dashoffset:0}}@media (prefers-reduced-motion:reduce){.leque path{animation:none;stroke-dashoffset:0}}
+#ficha h2{font-size:16px;font-weight:800;margin:14px 0 2px}#ficha h2:first-child{margin-top:0}#ficha h2+.l{border:0}#ficha p{margin:4px 0 6px;color:var(--mut);font-size:14px}.pos{color:var(--pos)}.neg{color:var(--neg)}
+.troca{display:flex;gap:6px;margin:8px 0}.troca button{flex:1;min-height:44px;border:0;border-radius:10px;background:#16242c;color:#fff;font-weight:700;font-size:14px}.troca button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.marca{display:flex;gap:10px;padding:5px 0;font-size:14px}.marca i{flex:none;width:22px;font-style:normal;font-weight:800;text-align:center}.marca.nao{color:var(--mut)}
+#fila{display:flex;gap:6px;padding:0 12px;overflow-x:auto;scrollbar-width:none}#fila::-webkit-scrollbar{display:none}
+#fila button{flex:0 0 auto;min-height:44px;padding:0 13px;border-radius:10px;border:0;background:#0d1a20;color:#fff;font-weight:700;font-size:14px;line-height:1.15}#fila small{display:block;font-size:12px;font-weight:500;color:var(--mut)}#fila button[aria-pressed=true]{background:var(--luz);color:var(--ink)}#fila button[aria-pressed=true] small{color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (min-width:900px){#ficha{position:fixed;right:16px;top:84px;width:360px;max-height:calc(100vh - 180px)}}
+
+.bar{height:8px;border-radius:4px;background:#ffffff1f;margin:6px 0 10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--luz);border-radius:4px}
+button.l{width:100%;background:none;border:0;border-top:1px solid #ffffff1c;color:inherit;font-size:15px;text-align:left;min-height:44px}button.l[aria-pressed=true]{color:var(--luz)}
+</style></head><body>
+<canvas id="c" role="img" aria-label="Um gráfico de candles em 3D com a entrada, o stop e o alvo da figura escolhida."></canvas>
+<div id="topo"><div><h1 id="t">Price action</h1><div id="valor">Carregando…</div><div id="sub"></div></div><a href="orbita.html">Estação</a></div>
+<div id="baixo"><div id="ficha" hidden></div><div id="fila"></div></div>
+<script type="module">
+import * as T from './lib/cena.min.js';
+const $=i=>document.getElementById(i),par=new URLSearchParams(location.search),{abs,max,min,sin,cos,PI,hypot,exp,round,floor}=Math;
+const pega=u=>fetch(u+'?'+floor(Date.now()/6e4)).then(r=>{if(!r.ok)throw r.status;return r.json()});
+const E=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),N=(x,d=0)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}),cls=x=>x<0?'neg':x>0?'pos':'';
+const D=x=>{const v=round(x*100);return `<span class="${cls(v)}">${v<0?'−':v>0?'+':''}$${abs(v)}</span>`},pc=x=>N(x*100)+'%';
+const PR=x=>N(x,x>=1000?0:x>=100?1:x>=1?3:5),dia=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',timeZone:'UTC'}),hora=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}).replace(':00','h').replace(':','h');
+const METAL={XAU:'Ouro',XAG:'Prata',CL:'Petróleo'},nome=n=>METAL[n]||n;
+const VERDE='#36e39a',VERM='#ff5747',OURO='#ffd84a',AZUL='#6fa8ff';
+// ordem da fila, com a explicação de cada figura para quem compra; a venda é o espelho
+const FIG={rompe:['Rompimento','O preço fecha acima do maior topo de 20 candles, com um candle cheio.'],duplo:['Fundo duplo','Dois fundos quase na mesma altura. A compra é quando o preço passa do topo que ficou entre eles.'],
+ reteste:['Reteste','O preço rompe uma zona, volta para encostar nela e segura.'],segunda:['Al Brooks','Numa alta, o preço recua, tenta subir, falha e tenta de novo. A compra é na segunda tentativa.'],
+ dentro:['Inside bar','Numa alta, um candle fica inteiro dentro do anterior. A compra é quando o preço passa da máxima do candle grande.'],aperto:['NR7','Numa alta, o candle mais estreito dos últimos 7. A compra é quando o preço passa da máxima dele.'],
+ vazio:['Fair value gap','A subida foi tão rápida que deixou um buraco entre três candles. A compra é quando o preço volta ao buraco e segura.'],bloco:['Order block','O último candle de queda antes de uma subida que rompeu o topo. A compra é quando o preço volta a ele e segura.'],
+ pino:['Pin bar','Numa zona de suporte, um candle de pavio longo para baixo: o preço caiu e foi devolvido.'],engolfo:['Engolfo','Numa zona de suporte, um candle de alta cobre inteiro o de baixa anterior.'],
+ estrela:['Estrela','Numa zona de suporte: candle de queda, candle pequeno e candle de alta que recupera mais da metade.'],armadilha:['Rompimento falso','O preço fura o menor fundo de 20 candles, prende quem vendeu e fecha de volta para cima.']};
+const EST={espera:'espera romper',aberta:'em andamento',alvo:'bateu no alvo',stop:'bateu no stop'};
+let R=null,TE=null,sel='radar',graf='4 horas',at=null;
+const re=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});re.toneMapping=T.ACESFilmicToneMapping;
+const ce=new T.Scene();ce.background=new T.Color('#05060d');const cam=new T.PerspectiveCamera(34,1,.1,500);
+const comp=new T.EffectComposer(re,new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4}));comp.addPass(new T.RenderPass(ce,cam));comp.addPass(new T.UnrealBloomPass(new T.Vector2(256,256),.42,.5,.82));comp.addPass(new T.OutputPass());
+{const n=900,p=new Float32Array(n*3);for(let i=0;i<n;i++)new T.Vector3().randomDirection().multiplyScalar(140+Math.random()*80).toArray(p,i*3);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));ce.add(new T.Points(g,new T.PointsMaterial({color:'#8fa4d8',size:1.5,sizeAttenuation:false,transparent:true,opacity:.7})))}
+ce.add(new T.HemisphereLight('#cfe0ff','#0b1020',1.5));{const l=new T.DirectionalLight('#ffffff',2.6);l.position.set(-4,7,9);ce.add(l)}
+const cor=(c,k=1)=>new T.Color(c).multiplyScalar(k),luz=(c,k=1,o=1)=>new T.MeshBasicMaterial({color:cor(c,k),transparent:o<1,opacity:o,depthWrite:o>=1});
+function placa(txt,c,esc){const k=document.createElement('canvas'),g=k.getContext('2d'),f='800 46px Manrope,system-ui,sans-serif';g.font=f;const w=Math.ceil(g.measureText(txt).width)+30;k.width=w;k.height=66;g.font=f;g.textBaseline='middle';g.lineWidth=10;g.lineJoin='round';g.strokeStyle='#05060dcc';g.strokeText(txt,15,35);g.fillStyle=c;g.fillText(txt,15,35);const t=new T.CanvasTexture(k);t.colorSpace=T.SRGBColorSpace;const s=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthTest:false,toneMapped:false}));s.scale.set(esc*w/66,esc,1);return s}
+const limpa=g=>{g.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose?.()});g.clear()},retrato=()=>innerWidth<innerHeight;
+// ---- o gráfico em 3D
+const palco=new T.Group();ce.add(palco);const LG=8.4,AL=5.4,mt=new T.Object3D();let G=null;
+function monta(k){limpa(palco);G=null;if(!k||!k.candles?.length)return;
+ const c=k.candles,n=c.length,sobra=k.sinal!=null&&k.sinal>=n-8?9:1,px=LG/(n+sobra),ys=c.flatMap(v=>[v[2],v[3]]).concat(k.entrada!=null?[k.stop,k.alvo]:[]),lo=min(...ys),hi=max(...ys),Y=v=>(v-lo)/(hi-lo)*AL,X=i=>-LG/2+px*(i+.5);
+ const cg=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({roughness:.38,metalness:.15}),n),pg=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({roughness:.5}),n);
+ c.forEach((v,i)=>{const s=v[4]>=v[1],q=i===k.sinal;cg.setColorAt(i,cor(s?VERDE:VERM,q?1.9:1));pg.setColorAt(i,cor(s?VERDE:VERM,q?1.5:.7))});palco.add(cg,pg);
+ const piso=new T.GridHelper(LG*1.25,20,'#26345c','#151d38');piso.position.y=-.12;palco.add(piso);
+ for(const [a,b] of k.zonas||[]){const y0=max(0,Y(a)),y1=min(AL,Y(b));if(y1<=y0)continue;const m=new T.Mesh(new T.BoxGeometry(LG,max(.05,y1-y0),.5),luz(AZUL,.8,.12));m.position.set(0,(y0+y1)/2,-.35);palco.add(m)}
+ const depois=new T.Group();palco.add(depois);
+ if(k.entrada!=null){const x0=X(k.sinal)+px/2,x1=LG/2,w=x1-x0,ye=Y(k.entrada),caixa=(v,cr)=>{const y=Y(v),m=new T.Mesh(new T.BoxGeometry(w,abs(y-ye),.62),luz(cr,.8,.17));m.position.set((x0+x1)/2,(y+ye)/2,0);const l=new T.Mesh(new T.BoxGeometry(w,.035,.64),luz(cr,1.5));l.position.set((x0+x1)/2,y,0);depois.add(m,l)};
+  caixa(k.alvo,VERDE);caixa(k.stop,VERM);const l=new T.Mesh(new T.BoxGeometry(w+px*2,.04,.66),luz('#ffffff',1.7));l.position.set((x0+x1)/2,ye,0);depois.add(l);
+  const e=retrato()?.44:.34;for(const [v,t,cr] of[[k.alvo,'alvo','#8dffcb'],[k.entrada,k.lado>0?'compra':'venda','#ffffff'],[k.stop,'stop','#ffa79f']]){const s=placa(t,cr,e);s.position.set(x1-s.scale.x/2+.1,Y(v)+(v===k.entrada?.24:(v>k.entrada?.26:-.26)),.6);depois.add(s)}
+  const f=new T.Mesh(new T.CylinderGeometry(px*.75,px*.75,AL+.6,20,1,true),luz(OURO,.8,.06));f.position.set(X(k.sinal),AL/2,0);f.material.side=T.DoubleSide;depois.add(f)}
+ const bola=new T.Mesh(new T.SphereGeometry(.1,20,14),luz('#ffffff',2.4));palco.add(bola);
+ const fim=k.fim??n-1;G={c,n,px,X,Y,cg,pg,depois,bola,k,fim,q:0};desenha(calmo?1e9:0)}
+function desenha(q){const {c,n,px,X,Y,cg,pg,depois,bola,k}=G,s=k.sinal??n-1;
+ // até o sinal, depressa; depois dele, candle por candle
+ const quantos=q<1.1?q/1.1*(s+1):s+1+max(0,q-1.9)*11;G.q=q;
+ for(let i=0;i<n;i++){const v=c[i],e=max(0,min(1,quantos-i)),a=Y(v[1]),b=Y(v[1]+(v[4]-v[1])*e),t=Y(v[1]+(v[2]-v[1])*e),u=Y(v[1]+(v[3]-v[1])*e),z=e>0?1:0;
+  mt.position.set(X(i),(a+b)/2,0);mt.scale.set(px*.66*z+1e-6,max(.03,abs(a-b))*z+1e-6,.42*z+1e-6);mt.updateMatrix();cg.setMatrixAt(i,mt.matrix);
+  mt.position.set(X(i),(t+u)/2,0);mt.scale.set(px*.13*z+1e-6,max(.02,t-u)*z+1e-6,.07*z+1e-6);mt.updateMatrix();pg.setMatrixAt(i,mt.matrix)}
+ cg.instanceMatrix.needsUpdate=pg.instanceMatrix.needsUpdate=true;depois.visible=quantos>=s+1;depois.scale.set(1,1,max(.01,min(1,(q-1.1)*3)));
+ const i=max(0,min(n-1,Math.ceil(quantos)-1)),v=c[i],e=max(0,min(1,quantos-i));bola.position.set(X(i),Y(v[1]+(v[4]-v[1])*e),.32);G.pronto=quantos>=n}
+// ---- textos
+const L=(a,b='',x='')=>`<div class="l"${x}><span>${a}</span><b>${b}</b></div>`,ops=z=>`${N(z.n)} operações, ${pc(z.acerto)} de acerto`;
+const chave=()=>sel+'|'+graf,agora=()=>(R?.ativos||[]).flatMap(a=>a.figuras.map((f,i)=>({a,f,id:a.ativo+'|'+i}))).sort((x,y)=>y.f.quando-x.f.quando||(TE.regras[y.f.figura+'|4 horas'].juntos.media-TE.regras[x.f.figura+'|4 horas'].juntos.media)||x.a.nome.localeCompare(y.a.nome));
+const linhaAgora=(o,comFig)=>`<button class="l" data-at="${E(o.id)}" aria-pressed="${at===o.id}"><span>${E(nome(o.a.nome))}${comFig?': '+FIG[o.f.figura][0].toLowerCase().replace('al brooks','segunda entrada').replace('nr7','NR7'):''}<small>${o.f.lado>0?'compra':'venda'}, ${EST[o.f.estado]}, ${hora(o.f.quando)}</small></span><b>ver</b></button>`;
+function fichaRadar(){if(!R)return '<p style="margin-top:0">O radar lê os gráficos quando fecha o próximo candle de 4 horas. Enquanto isso, veja as figuras e o placar.</p>';
+ const l=agora(),u=l.filter(o=>o.f.quando===R.fechou),v=l.filter(o=>o.f.quando!==R.fechou);
+ return `<p style="margin-top:0">Lê o gráfico de 4 horas de ${R.ativos.length} ativos e marca as 12 figuras. É leitura, não é ordem: <b style="color:#fff">nenhuma delas passou no teste.</b> Toque em uma para ver no gráfico.</p><h2>Neste candle, ${hora(R.fechou)}</h2>${u.length?u.map(o=>linhaAgora(o,1)).join(''):'<p>Nenhuma figura agora.</p>'}${v.length?`<h2>Nas últimas 24 horas</h2>${v.slice(0,30).map(o=>linhaAgora(o,1)).join('')}${v.length>30?`<p>E mais ${v.length-30}. Escolha uma figura embaixo para ver só as dela.</p>`:''}`:''}`}
+function fichaPlacar(){const f=TE.familias,l=Object.entries(TE.regras).filter(([k])=>FIG[k.split('|')[0]]).sort((a,b)=>b[1].juntos.media-a[1].juntos.media);
+ return `<p style="margin-top:0">Quanto cada $100 arriscados deu, em média, por operação, já com as taxas. Bitcoin e mais 19 criptos, de 2021 a 2025.</p><h2>Por família</h2>${Object.entries(f).map(([n,z])=>L(`${n}<small>${ops(z)}</small>`,D(z.media))).join('')}
+ <p>Os rompimentos renderam mais que entrar em outra hora da mesma tendência nos 5 anos (${Object.values(f.Rompimento.anos).map(a=>'+$'+round(a.vantagem*100)).join(', ')}), mas a taxa leva quase tudo. É uma pista: as famílias foram montadas depois de ver o resultado.</p>
+ <h2>As 24 testadas</h2>${l.map(([k,z])=>{const [a,g]=k.split('|');return `<button class="l" data-fig="${k}"><span>${FIG[a][0]}, ${g}<small>${ops(z.juntos)}</small></span><b>${D(z.juntos.media)}</b></button>`}).join('')}
+ <h2>Junto com o Caçador</h2><p>Exigir uma figura destas nas últimas 24 horas não melhorou as entradas do Caçador: ${pc(TE.cacador.estudo.certeza)} de certeza no estudo e ${pc(TE.cacador.conferencia.certeza)} em 2025. A régua pedia 95% e 80%.</p>
+ <h2>De onde vieram</h2><p>Definições de Al Brooks, Toby Crabel, Connors e Raschke como aparecem na web, mais as de fair value gap e order block. Li resumos, não os livros inteiros. As regras foram publicadas antes de rodar o teste.</p>`}
+function motivo(z){const e=z.estudo,c=z.conferencia,f=[];if(e.media<=0&&c.media<=0)f.push('perdeu nos dois períodos');else if(e.media<=0)f.push('perdeu de 2021 a 2024');else if(c.media<=0)f.push('perdeu em 2025');
+ if(!f.length)f.push(`a certeza de que não é sorte ficou em ${pc(e.certeza)} no estudo e ${pc(c.certeza)} em 2025, e a régua pedia 95% e 80%`);return f[0]}
+function fichaFig(){const z=TE.regras[chave()],o=TE.ouro[chave()].todas,ex=TE.exemplos[chave()],l=agora().filter(x=>x.f.figura===sel);
+ return `<p style="margin-top:0;color:#fff">${FIG[sel][1]}</p><div class="troca">${['4 horas','1 dia'].map(g=>`<button data-g="${g}" aria-pressed="${g===graf}">${g}</button>`).join('')}</div>
+ <h2>A cada $100 arriscados</h2>${L(`2021 a 2024<small>${ops(z.estudo)}</small>`,D(z.estudo.media))}${L(`2025<small>${ops(z.conferencia)}</small>`,D(z.conferencia.media))}${L('Contra entrar em outra hora<small>mesma tendência, stop, alvo e taxa</small>',D(z.juntos.vantagem))}${L('Compras e vendas',D(z.compras.media)+' e '+D(z.vendas.media))}${o.n?L(`No ouro, desde 07/2022<small>${ops(o)}${o.n<60?', pouco para concluir':''}</small>`,D(o.media)):''}
+ <p><b style="color:#fff">Reprovada:</b> ${motivo(z)}.</p>${l.length?`<h2>Aparecendo no gráfico de 4 horas</h2>${l.slice(0,12).map(x=>linhaAgora(x,0)).join('')}`:''}${ex&&!at?`<p>No desenho: a venda mais recente do teste no Bitcoin, em ${dia(ex.candles[ex.sinal][0])}. Os candles depois do feixe amarelo ainda não existiam na hora da decisão.</p>`:''}`}
+function topo(){if(at){const o=agora().find(x=>x.id===at);if(o){$('t').textContent=`${nome(o.a.nome)}, 4 horas`;$('valor').textContent=`${o.f.lado>0?'Compra':'Venda'} em ${PR(o.f.entrada)}`;$('sub').textContent=`${FIG[o.f.figura][0]==='Al Brooks'?'Segunda entrada':FIG[o.f.figura][0]}. Stop ${PR(o.f.stop)}, alvo ${PR(o.f.alvo)}.`;return}}
+ if(sel==='radar'){const u=R?agora().filter(o=>o.f.quando===R.fechou).length:0;$('t').textContent='Price action';$('valor').textContent=R?`${u} ${u===1?'figura':'figuras'} agora`:'Radar ligando';$('sub').textContent=R?`${agora().length} nas últimas 24 horas.`:'Primeira leitura a caminho.'}
+ else if(sel==='placar'){$('t').textContent='Price action, o teste';$('valor').textContent='0 de 24 passaram';$('sub').textContent='12 figuras em 2 gráficos, 5 anos de preços.'}
+ else{const z=TE.regras[chave()].juntos,v=round(z.media*100);$('t').textContent=`${TE.nomes[sel]}, ${graf}`;$('valor').textContent=`${v<0?'−':v>0?'+':''}$${abs(v)} a cada $100`;$('sub').textContent=`Reprovada. Acertou ${pc(z.acerto)} de ${N(z.n)} operações.`}}
+function grafico(){let k=null;if(at){const o=agora().find(x=>x.id===at);if(o){const c=o.a.candles,h=c[1][0]-c[0][0],s=c.findIndex(v=>v[0]+h===o.f.quando);k=Object.assign({candles:c,sinal:s,zonas:o.a.zonas},o.f)}}
+ if(!k&&FIG[sel]){const e=TE.exemplos[chave()];if(e){k=Object.assign({},e)}}
+ if(!k&&R&&sel==='radar'){const o=agora()[0];const a=o?o.a:R.ativos[0];k=o?Object.assign({candles:a.candles,sinal:a.candles.findIndex(v=>v[0]+144e5===o.f.quando),zonas:a.zonas},o.f):{candles:a.candles,zonas:a.zonas};if(o)at=o.id}
+ if(!k){const e=TE.exemplos['rompe|1 dia'];k=e&&Object.assign({},e)}monta(k)}
+function ficha(){topo();let h='';try{h=sel==='radar'?fichaRadar():sel==='placar'?fichaPlacar():fichaFig()}catch(e){console.error(e);h='<p>Sem dados agora.</p>'}$('ficha').innerHTML=h;$('ficha').hidden=false}
+function fila(){const q=f=>agora().filter(o=>o.f.figura===f).length;$('fila').innerHTML=[['radar','Radar','agora'],['placar','Placar','o teste']].concat(Object.entries(FIG).map(([k,v])=>[k,v[0],q(k)?`${q(k)} em 24h`:'nenhuma'])).map(a=>`<button data-a="${a[0]}" aria-pressed="${a[0]===sel}">${a[1]}<small>${a[2]}</small></button>`).join('')}
+function escolhe(a,g){sel=a;at=null;if(g)graf=g;grafico();ficha();$('ficha').scrollTop=0;fila();$('fila').querySelector('[aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'})}
+$('fila').onclick=e=>{const b=e.target.closest('button');if(b)escolhe(b.dataset.a)};
+$('ficha').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g)return escolhe(sel,b.dataset.g);if(b.dataset.fig)return escolhe(...b.dataset.fig.split('|'));if(b.dataset.at){at=b.dataset.at;grafico();const y=$('ficha').scrollTop;ficha();$('ficha').scrollTop=y}};
+let az=-.36,el=.16,za=-.36,ze=.16,sol=null,mexeu=0;const cv=$('c');cv.onpointerdown=e=>{sol=[e.clientX,e.clientY,za,ze];mexeu=0;cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!sol)return;mexeu=max(mexeu,hypot(e.clientX-sol[0],e.clientY-sol[1]));za=max(-1.15,min(1.15,sol[2]-(e.clientX-sol[0])*.006));ze=max(-.05,min(.9,sol[3]+(e.clientY-sol[1])*.004))};
+cv.onpointerup=cv.onpointercancel=()=>{if(sol&&mexeu<8&&G)desenha(0);sol=null};
+let dpr=min(devicePixelRatio||1,2);function tam(){re.setPixelRatio(dpr);re.setSize(innerWidth,innerHeight,false);comp.setPixelRatio(dpr);comp.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight}addEventListener('resize',tam);tam();
+const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;let ant=0,lentos=0,tt=0,zd=null;
+function quadro(t){const dt=min(.05,(t-ant)/1000||0);if(t-ant>48&&ant&&++lentos>40&&dpr>1){dpr=max(1,dpr-.35);lentos=0;tam()}ant=t;if(!calmo)tt+=dt;
+ if(G&&!G.pronto)desenha(G.q+dt);if(G)G.bola.scale.setScalar(1+.25*sin(tt*4));
+ const vai=!sol&&!calmo?sin(tt*.3)*.1:0;az+=(za+vai-az)*min(1,dt*5);el+=(ze-el)*min(1,dt*5);
+ const top=$('topo').getBoundingClientRect().bottom,fx=innerWidth>=900?innerHeight-90:$('ficha').hidden?innerHeight-80:$('ficha').getBoundingClientRect().top,livre=max(.2,(fx-top)/innerHeight),tg=Math.tan(cam.fov*PI/360),lg=innerWidth>=900?(innerWidth-380)/innerHeight:cam.aspect;
+ const d=max((LG*cos(az)*.5+.35)/(tg*lg)+LG*.5*abs(sin(az)),(AL*.5+.55)/(tg*livre)+1.2);zd=zd==null?d:zd+(d-zd)*min(1,dt*4);
+ cam.position.set(zd*sin(az)*cos(el),AL/2+zd*sin(el),zd*cos(az)*cos(el));cam.lookAt(0,AL/2,0);cam.setViewOffset(innerWidth,innerHeight,innerWidth>=900?190:0,innerHeight/2-(top+fx)/2,innerWidth,innerHeight);cam.updateProjectionMatrix();comp.render();requestAnimationFrame(quadro)}
+requestAnimationFrame(quadro);globalThis.pa={escolhe,pronto(){if(G)desenha(1e9)}};
+async function carrega(prim){const r=await pega('priceaction.json').catch(()=>null);if(!prim&&(!r||r.fechou===R?.fechou))return;R=r;if(prim)escolhe(FIG[par.get('f')]||par.get('f')==='placar'?par.get('f'):'radar');else{at=null;grafico();ficha();fila()}}
+try{TE=await pega('priceaction_teste.json');await carrega(true);setInterval(()=>carrega().catch(()=>{}),6e4)}catch(e){console.error(e);$('valor').textContent='Sem dados agora'}
+</script></body></html>

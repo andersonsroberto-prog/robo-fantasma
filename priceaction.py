@@ -376,6 +376,28 @@ def exemplo(s, ops, nome, graf, antes=34, depois=26):
                 alvo=t["e"] + t["lado"] * ALVO * t["dist"], r=round(t["r"], 2), ate=t["ate"], ativo=t.get("ativo"))
 
 
+FAMILIAS = {"Rompimento": ["rompe", "reteste", "duplo"], "Continuação": ["dentro", "segunda", "aperto", "vazio", "bloco"], "Reversão": ["pino", "engolfo", "estrela", "armadilha"]}
+
+
+def familias():
+    """As 24 juntas em três famílias, ano a ano. Agrupado depois de ver o resultado: é pista, não é prova."""
+    pasta = os.path.join(AQUI, "docs")
+    with open(os.path.join(pasta, "priceaction_passado.json")) as f:
+        d = json.load(f)
+    ops = [dict(regra=d["regras"][o[0]].split("|")[0], t=o[3] * H1, r=o[5], par=o[6]) for o in d["ops"]]
+    ano, out = lambda t: time.gmtime(t["t"] / 1000).tm_year, {}
+    for nome, ns in FAMILIAS.items():
+        x = [t for t in ops if t["regra"] in ns]
+        out[nome] = dict(linha(x, 28, np.random.default_rng(1)), figuras=ns, anos={a: linha([t for t in x if ano(t) == a]) for a in range(2021, 2026)})
+        print(nome, json.dumps(out[nome], ensure_ascii=False))
+    arq = os.path.join(pasta, "priceaction_teste.json")
+    with open(arq, encoding="utf-8") as f:
+        r = json.load(f)
+    r["familias"] = out
+    with open(arq, "w", encoding="utf-8") as f:
+        json.dump(r, f, ensure_ascii=False)
+
+
 def principal():
     from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
     import okx
@@ -414,4 +436,5 @@ def principal():
 
 
 if __name__ == "__main__":
-    principal()
+    import sys
+    familias() if sys.argv[1:] == ["familias"] else principal()
