@@ -1,6 +1,8 @@
 name: Outros mercados
 on:
   workflow_dispatch:
+    inputs:
+      programa: { type: choice, options: [mercados, mercados_final], default: mercados }
 permissions:
   contents: write
 jobs:
@@ -14,7 +16,7 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -q numpy==2.2.6
       - run: python -u testes/test_mercados.py
-      - run: python -u mercados.py
+      - run: python -u "${{ inputs.programa }}.py"
       - run: |
           git config user.name "robo" && git config user.email "robo@users.noreply.github.com"
           git add docs && git diff --cached --quiet || git commit -m "Outros mercados: resultado"
