@@ -163,7 +163,9 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - Começou numa fase fraca: na média de 7 dias, o Bitcoin paga 3,1% ao ano na OKX e o Ethereum 2,3%, o que dá 1,8% sobre a conta, contra 4,3% da renda fixa. A entrada custou US$ 1,04.
 - A OKX não publica os fechamentos forçados, então a página acompanha o fundo de proteção dela, que encolhe antes deles.
 
-- Ações depois do balanço (`balanco.py`), aprovado pelo Anderson: regra e régua publicadas antes de rodar. Em mercados inventados, a pura sorte passou 0 de 40 vezes e a vantagem plantada, 10 de 10. **Ainda sem resultado:** a SEC recusou o GitHub, porque exige um e-mail de contato de quem lê os dados por programa. Falta o Secret `SEC_CONTATO`. O Yahoo não traz as datas dos balanços.
+- Ações depois do balanço (`balanco.py`), aprovado pelo Anderson: regra e régua publicadas antes de rodar. Em mercados inventados, a pura sorte passou 0 de 40 vezes e a vantagem plantada, 10 de 10. As datas vêm da SEC, com o e-mail de contato no Secret `SEC_CONTATO`; o Yahoo não traz as datas dos balanços.
+- Resultado: **reprovado.** 451 das 500 empresas do S&P 500 de janeiro de 2021 (46 não têm mais código na bolsa e 3 ficaram sem preço), 11.429 balanços. Seguir a surpresa perdeu $8 a cada $100 arriscados de 2021 a 2024 (2.025 operações, 43% de acerto) e $12 em 2025 (411 operações), com prejuízo nos cinco anos. Sem custo nenhum seria +$2 e −$3: não há vantagem para a taxa comer. Só compras: zero no estudo e −$18 em 2025. Só vendas: −$15 e −$8. Lado contrário: −$17 e −$13.
+- Com os 5.000 do plano, 3% por operação: desligaria em 16/12/2022 com 3.218, e em 2025 terminaria com 4.076. 2026 não foi usado. A regra não foi ajustada depois do resultado.
 - As moedas recém-listadas saíram do plano: entre os cerca de 100 contratos novos que a conta da OKX Austrália mostra, só 2 são criptos.
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
