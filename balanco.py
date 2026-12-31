@@ -27,6 +27,9 @@ Só informação, sem aprovar: compras e vendas separadas, o lado contrário, os
 Conta em dinheiro, com o plano de 31/12: 5.000 de capital, 3% do saldo em risco por operação, lucro reinvestido, até 5 posições, soma das posições
 de no máximo 2 vezes o saldo (limite da OKX Austrália), e desliga se o saldo cair a 3.000. No mesmo dia, a surpresa maior entra primeiro.
 
+Correção de 31/12/2026, depois do primeiro resultado, a pedido do Anderson: o financiamento de 0,03% por dia era alto demais. O real, medido pelo
+`taxas.py` em 60 ações, fica perto de zero; a distância entre compra e venda é que é maior, uns 0,2%. A linha "custo medido" refaz a conta assim.
+
 O que o teste não mede: o preço é o da bolsa, e o contrato da OKX pode ter menos volume e abrir diferente; só entra empresa grande, e a OKX lista
 também empresas pequenas; as que saíram da bolsa não têm preço no Yahoo, e o programa conta quantas são.
 """
@@ -52,6 +55,7 @@ NY = zoneinfo.ZoneInfo("America/New_York")
 ATR_N, STOP, ALVO, PRAZO, FORTE, NORMAL = 14, 2, 2, 20, .75, 60
 TAXA, ESCORREGA, ESCORREGA_STOP, FINANC_DIA = .00055, .0005, .0015, .0003
 COMPARA = (25, 30, 35, 40)
+MEDIDO = (.0005, .0010, .0020)                                             # taxa da OKX, escorregão e escorregão no stop, medidos em 31/12/2026
 CAPITAL, RISCO, VAGAS, ALAVANCA, PISO = 5000.0, .03, 5, 2.0, 3000.0
 ms = lambda s: int(datetime.datetime.fromisoformat(s + "T00:00:00+00:00").timestamp() * 1000)
 PERIODOS = [("estudo", ms("2021-01-01"), ms("2025-01-01")), ("conferencia", ms("2025-01-01"), ms("2025-12-01"))]
@@ -177,7 +181,10 @@ def operar(a, i, lado, custos=True):
     if sai is None:
         sai, motivo = a.c[j], "acabou"
     dias = (a.t[j] - a.t[k]) / DIA
-    custo = (TAXA + ESCORREGA) * entra + (TAXA + esc) * sai + (FINANC_DIA * dias * entra if lado > 0 else 0) if custos else 0
+    if custos == "medido":                                                # taxas.py: financiamento perto de zero, metade da distância compra e venda por ponta
+        custo = (MEDIDO[0] + MEDIDO[1]) * entra + (MEDIDO[0] + MEDIDO[1 if motivo != "stop" else 2]) * sai
+    else:
+        custo = (TAXA + ESCORREGA) * entra + (TAXA + esc) * sai + (FINANC_DIA * dias * entra if lado > 0 else 0) if custos else 0
     return dict(t=int(a.t[k]), fim=int(a.t[j]), r=float((lado * (sai - entra) - custo) / d), d=float(d / entra), motivo=motivo, acao=a.codigo, lado=lado)
 
 
@@ -293,7 +300,7 @@ def analisar(acoes, spy):
     fortes, fracos = separar(surpresas(acoes, spy))
     ops = rodar(fortes)
     P = [(n, a, b) for n, a, b in PERIODOS]
-    info = {"compras": [o for o in ops if o["lado"] > 0], "vendas": [o for o in ops if o["lado"] < 0], "contrario": rodar(fortes, -1), "fracos": rodar(fracos), "sem custo": rodar(fortes, custos=False)}
+    info = {"compras": [o for o in ops if o["lado"] > 0], "vendas": [o for o in ops if o["lado"] < 0], "contrario": rodar(fortes, -1), "fracos": rodar(fracos), "sem custo": rodar(fortes, custos=False), "custo medido": rodar(fortes, custos="medido")}
     return dict(eventos=len(fortes) + len(fracos), resultado=julgar(ops), dinheiro={n: dinheiro(ops, a, b) for n, a, b in P},
                 informa={k: {n: medir(v, a, b) for n, a, b in P} for k, v in info.items()})
 

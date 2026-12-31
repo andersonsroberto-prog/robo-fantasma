@@ -89,6 +89,8 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `agitacao.py`, `kronos_agitacao.py` | Kronos contra ATR: quem prevê melhor o tamanho do movimento |
 | `kronos_prever.py`, `kronos_teste.py`, `kronos_certeza.py` | O teste do Kronos com a nossa régua, de 07/2024 a 12/2025, e só com quase certeza |
 | `demo_okx.py` | Ligação com a demo da OKX |
+| `cacador_novas.py` | O Caçador, sem mudar a regra, nas moedas de janeiro de 2021 em que ele nunca foi testado, com o financiamento que foi pago de fato |
+| `taxas.py` | Mede na OKX o financiamento real de 3 meses e a distância entre compra e venda |
 | `balanco.py` | Ações do S&P 500 depois do balanço: seguir a surpresa por até 20 pregões, com a data e a hora da SEC |
 
 ## Diário do projeto
