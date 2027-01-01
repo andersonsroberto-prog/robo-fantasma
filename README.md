@@ -77,6 +77,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `duas_medias.py` | Desafio 3 do Anderson: duas SMAs, 138 combinações, períodos escolhidos com o passado e provados no ano seguinte |
 | `lateral.py` | Filtro de mercado lateral (ADX de 14 abaixo de 25 não abre posição) na SMA de 20 e nas duas SMAs |
 | `vwap9.py` | Regra de um vídeo: cruzamento da VWAP da sessão com a EMA de 9, candles de 3 minutos, no S&P 500, no ouro e em 20 criptos |
+| `doze.py` | As estratégias de um post: EMA 20/50, Bollinger, IFR de 2, pares, rotação dos 3 melhores, abertura de 30 minutos, grade, formador de mercado e arbitragem |
 | `mercados.py`, `mercados_final.py` | 4 regras em 32 mercados no diário (índices, matérias-primas e moedas, preços do Yahoo) e a prova final da única candidata |
 | `mercados_hora.py`, `cacador_mundo.py`, `ouro_confere.py`, `dukas.py` | Robô do ouro e Caçador em ouro, índices e 22 mercados no gráfico de 1 hora, com o histórico da Dukascopy lido devagar e guardado só no cache |
 | `docs/mundo.html` | Globo em 3D com o resultado de cada regra em cada mercado |
