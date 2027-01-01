@@ -61,7 +61,7 @@ const base=()=>bonito(preco*.00004);
 // ---- negócios: junta os do mesmo lado em até 0,1 s numa ordem só
 function negocio(p,usd,lado,t,velho){
  if(!(p>0&&usd>0&&t>0))return;
- if(!velho){atraso=atraso?atraso*.98+(t-Date.now())*.02:t-Date.now();if(abs(atraso)>6e5)atraso=0}
+ if(!velho&&!consulta){atraso=atraso?atraso*.98+(t-Date.now())*.02:t-Date.now();if(abs(atraso)>6e5)atraso=0}
  let g=aberta[lado];if(g&&t-g.t0>100){fecha(g);g=null}
  if(!g)g=aberta[lado]={t0:t,t,v:0,pv:0,s:lado,velho};
  g.v+=usd;g.pv+=usd*p;g.fim=p;preco=p;
@@ -75,16 +75,24 @@ function tiraCalor(){if(!temLivro||!preco)return;const b=base(),m=new Map();let 
  if(!m.size)return;const v=new Float32Array(hi-lo+1);for(const [k,q] of m)v[k-lo]=q;calor.push({t:agora(),b,lo,v})}
 // ---- rede: OKX, e Bybit se a OKX não responder
 const OK=['wss://ws.okx.com:8443/ws/v5/public','wss://wsus.okx.com:8443/ws/v5/public'],BY='wss://stream.bybit.com/v5/public/linear';
-let qual=0,soq=null,vivoEm=0;
+let qual=0,soq=null,vivoEm=0,consulta=0;
 function rede(t,c){$('rede').textContent=t;$('rede').style.setProperty('--c',c)}
-function liga(){if(document.hidden)return;const a=A,n=qual%3,okx=n<2,nome=okx?'OKX':'Bybit';let ok=false,s;
+// plano B: sem ligação contínua, pergunta os negócios e a fila uma vez por segundo
+async function pergunta(){const eu=++pergunta.n,a=A;consulta=eu;const u='https://www.okx.com/api/v5/market/',id=a+'-USDT-SWAP',le=async x=>(await(await fetch(u+x)).json()).data||[];let erros=0;
+ while(consulta===eu&&a===A&&!document.hidden){const ini=Date.now();try{const [n,b]=await Promise.all([le(`trades?instId=${id}&limit=500`),le(`books?instId=${id}&sz=400`)]);if(consulta!==eu||a!==A)return;
+   const k=contrato[a],f=l=>l.map(y=>[+y[0],y[1]*k]);if(b[0]){atraso=+b[0].ts-Date.now();livro(true,f(b[0].bids),f(b[0].asks))}
+   for(const x of n.reverse())if(!ids.has(x.tradeId)){ids.add(x.tradeId);negocio(+x.px,x.sz*k*x.px,x.side==='buy'?1:-1,+x.ts)}
+   if(ids.size>6000)ids=new Set([...ids].slice(-2000));erros=0;rede('a cada segundo, OKX',VER)}catch{if(++erros>4){rede('sem ligação, tentando de novo…','#ffb02e');temLivro=false}}
+  await new Promise(r=>setTimeout(r,max(250,1000-(Date.now()-ini))))}
+ if(consulta===eu)consulta=0}pergunta.n=0;
+function liga(){if(document.hidden)return;if(qual>=3)return pergunta();const a=A,n=qual%3,okx=n<2,nome=okx?'OKX':'Bybit';let ok=false,s;
  try{s=new WebSocket(okx?OK[n]:BY)}catch{qual++;return setTimeout(liga,900)}
  soq=s;const lim=setTimeout(()=>{if(!ok)s.close()},7000),pg=setInterval(()=>{if(s.readyState===1)s.send(okx?'ping':'{"op":"ping"}');if(ok&&Date.now()-vivoEm>3e4)s.close()},15e3);
  s.onopen=()=>s.send(JSON.stringify(okx?{op:'subscribe',args:[{channel:'trades',instId:a+'-USDT-SWAP'},{channel:'books',instId:a+'-USDT-SWAP'}]}:{op:'subscribe',args:[`publicTrade.${a}USDT`,`orderbook.200.${a}USDT`]}));
- s.onclose=()=>{clearTimeout(lim);clearInterval(pg);if(soq!==s)return;soq=null;temLivro=false;if(!ok)qual++;rede(ok?'religando…':'tentando outra corretora…','#ffb02e');setTimeout(()=>{if(!soq)liga()},ok?1200:400)};
+ s.onclose=()=>{clearTimeout(lim);clearInterval(pg);if(soq!==s)return;soq=null;temLivro=false;if(ok)qual=0;else qual++;rede(ok?'religando…':'tentando outro caminho…','#ffb02e');setTimeout(()=>{if(!soq)liga()},ok?1200:400)};
  s.onmessage=e=>{if(soq!==s||e.data==='pong')return;let d;try{d=JSON.parse(e.data)}catch{return}
   if(d.event==='error'||d.success===false){qual++;s.close();return}if(!d.data)return;
-  if(okx){const k=contrato[a];if(d.arg.channel==='trades')for(const x of d.data){if(ids.has(x.tradeId))continue;negocio(+x.px,x.sz*k*x.px,x.side==='buy'?1:-1,+x.ts)}
+  if(okx){const k=contrato[a];if(d.arg.channel==='trades')for(const x of d.data){if(ids.has(x.tradeId))continue;ids.size>6e3&&(ids=new Set());negocio(+x.px,x.sz*k*x.px,x.side==='buy'?1:-1,+x.ts)}
    else for(const x of d.data){const f=l=>l.map(y=>[+y[0],y[1]*k]);livro(d.action==='snapshot',f(x.bids),f(x.asks))}}
   else if(d.topic?.startsWith('publicTrade'))for(const x of d.data)negocio(+x.p,x.v*x.p,x.S==='Buy'?1:-1,x.T);
   else if(d.topic?.startsWith('orderbook')){const f=l=>l.map(y=>[+y[0],+y[1]]);livro(d.type==='snapshot',f(d.data.b),f(d.data.a))}
@@ -98,13 +106,13 @@ async function comeco(){const a=A,id=a+'-USDT-SWAP',le=async u=>{const r=await f
   linha=v.map(x=>[+x[0]+999,+x[4]]).reverse().filter(x=>x[0]<(nt[0]?.[0]??t1));const guardaA=aberta,pr=preco;aberta={};
   for(const x of nt){ids.add(x[4]);negocio(x[1],x[2],x[3],x[0],true)}for(const s of[1,-1])if(aberta[s])fecha(aberta[s]);
   aberta=guardaA;if(pr)preco=pr;linha=linha.concat(vivas);ordens.sort((p,q)=>p.t-q.t);calcula()}catch{}}
-function troca(a){A=a;const s=soq;soq=null;s?.close();limpa();botoes();rede('ligando…','#ffb02e');placar();comeco()}
+function troca(a){A=a;consulta=0;const s=soq;soq=null;s?.close();limpa();botoes();rede('ligando…','#ffb02e');placar();comeco()}
 // ---- uma vez por segundo
 function calcula(){const v=ordens.slice(-4000).map(o=>o.v).sort((a,b)=>a-b),q=x=>v[min(v.length-1,floor(x*v.length))];if(v.length>=30){corte=q(Q[filtro]);if(v.length>=300)corteP=q(.97)}
  $('corte').textContent=corte?`Agora mostra ordens a partir de ${din(corte)}.`:'Juntando as primeiras ordens…'}
 function segundo(){const t=agora();for(const s of[1,-1])if(aberta[s]&&t-aberta[s].t0>300)fecha(aberta[s]);
  tiraCalor();const velho=t-16*6e4;while(calor.length&&calor[0].t<velho)calor.shift();while(linha.length&&linha[0][0]<velho)linha.shift();let k=0;while(k<ordens.length&&ordens[k].t<velho)k++;if(k)ordens.splice(0,k);
- calcula();let mudou=false;pend=pend.filter(x=>{if(t-x.t<6e4)return true;if(t-x.t<64e3&&preco&&soq){const m=x.s*(preco/x.p-1)*100,z=P[A]||(P[A]={n:0,h:0,e:0,m:0});z.n++;if(m>0)z.h++;else if(m===0)z.e++;z.m+=m;mudou=true}return false});if(mudou){guarda('placar',P);placar()}
+ calcula();let mudou=false;pend=pend.filter(x=>{if(t-x.t<6e4)return true;if(t-x.t<64e3&&preco&&(soq||consulta)){const m=x.s*(preco/x.p-1)*100,z=P[A]||(P[A]={n:0,h:0,e:0,m:0});z.n++;if(m>0)z.h++;else if(m===0)z.e++;z.m+=m;mudou=true}return false});if(mudou){guarda('placar',P);placar()}
  if(!parado){resumo();marcaFaixa();pintaCalor()}if(preco)$('preco').textContent=px(preco)}
 let P=guarda('placar')||{};
 function placar(){const z=P[A]||{n:0,h:0,e:0,m:0},v=z.n-z.e;$('pn').textContent=z.n.toLocaleString('pt-BR');$('pa').textContent=v?round(z.h/v*100)+'%':'–';$('pm').textContent=z.n?pct(z.m/z.n):'–';
@@ -122,7 +130,7 @@ function pintaCalor(){gc.setTransform(D,0,0,D,0,0);gc.clearRect(0,0,LX,GH);calT=
  const passo=ceil(jan/3);for(let n=0;n<calor.length;n+=passo){const k=calor[n];if(k.t<t0)continue;const z=v=>round(v*D)/D,x=z(X(k.t)),prox=calor[n+passo],w=z(min(prox?X(prox.t):LX-8,X(k.t)+(LX/(jan*60))*passo*3))-x;if(w<=0)continue;for(let i=0;i<k.v.length;i++){const f=(k.v[i]-q5)/(q9-q5);if(f<=.04)continue;const p=(k.lo+i)*k.b;if(p+k.b<faixa[0]||p>faixa[1])continue;const y=z(Y(p+k.b));gc.globalAlpha=min(.78,.08+f*.62);gc.fillStyle=f>.9?'#ffd27a':'#ff9f1f';gc.fillRect(x,y,w,max(1/D,z(Y(p))-y))}}gc.globalAlpha=1}
 const fonte=(n,w=700)=>g.font=`${w} ${n}px Manrope,system-ui,sans-serif`;
 function desenha(){requestAnimationFrame(desenha);if(!W||document.hidden)return;const ts=performance.now();if(ts-(desenha.u||0)<33)return;desenha.u=ts;
- g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);if(!preco||!faixa){g.fillStyle='#a9a9b6';fonte(15);g.textAlign='center';g.fillText(soq?'Esperando os primeiros negócios…':'Ligando na corretora…',W/2,H/2);if(preco)marcaFaixa();return}
+ g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);if(!preco||!faixa){g.fillStyle='#a9a9b6';fonte(15);g.textAlign='center';g.fillText(soq||consulta?'Esperando os primeiros negócios…':'Ligando na corretora…',W/2,H/2);if(preco)marcaFaixa();return}
  if(!parado&&(preco<faixa[0]||preco>faixa[1])){marcaFaixa();pintaCalor()}
  const t1=fim(),t0=t1-jan*6e4;g.save();g.beginPath();g.rect(0,0,LX,GH);g.clip();g.drawImage(cal,-(t1-calT)/(jan*6e4)*(LX-8),0,LX,GH);
  const ds=bonito((faixa[1]-faixa[0])/15),k0=ceil(faixa[0]/ds);
@@ -156,7 +164,7 @@ function solta(){parado=0;$('pausa').setAttribute('aria-pressed',false);$('pausa
 $('pausa').onclick=()=>{if(parado){solta();faixa=null;marcaFaixa();pintaCalor()}else{parado=agora();$('pausa').setAttribute('aria-pressed',true);$('pausa').textContent='Ao vivo'}};
 $('som').onclick=()=>{som=!som;if(som){au=au||new (window.AudioContext||window.webkitAudioContext)();au.resume()}$('som').setAttribute('aria-pressed',som)};
 $('zera').onclick=()=>{delete P[A];guarda('placar',P);placar()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){const s=soq;soq=null;s?.close();temLivro=false;pend=[]}else if(!soq){rede('religando…','#ffb02e');liga()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){const s=soq;soq=null;s?.close();consulta=0;temLivro=false;pend=[]}else if(!soq){rede('religando…','#ffb02e');liga()}});
 const ro=new ResizeObserver(mede);ro.observe(c);
 limpa();botoes();placar();comeco();setInterval(segundo,1000);requestAnimationFrame(desenha);
 }
