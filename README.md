@@ -52,6 +52,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `docs/predio.html` | Prédio 3D com a Tendência, o Acaso e o radar das 10 moedas |
 | `docs/previsao.html` | Sala de Previsão: o leque de futuros do Kronos em 3D e o placar de acertos |
 | `docs/relatorio.html` | Relatório das 7h, Auditor de risco e Advogado do contra |
+| `docs/bolhas.html` | Bolhas ao vivo: ordens a mercado, fila de ordens e mapa de calor da liquidez de Bitcoin, Ethereum, Solana e ouro, com um placar que confere se as bolhas acertam |
 | `docs/index.html` | Números, pesquisas e regras novas |
 
 | Arquivo | O que faz |
