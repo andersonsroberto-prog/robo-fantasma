@@ -44,6 +44,10 @@ jobs:
         timeout-minutes: 4
         run: pip install -q numpy==2.2.6 && python financiamento_vivo.py
       - if: always() && steps.vez.outputs.orbita == 'sim'
+        continue-on-error: true             # XRP05 Delta em conta fantasma: só lê preços
+        timeout-minutes: 3
+        run: python xrp05.py
+      - if: always() && steps.vez.outputs.orbita == 'sim'
         continue-on-error: true             # radar de price action: só leitura, trabalha quando fecha um candle de 4 horas
         timeout-minutes: 4
         run: python priceaction_vivo.py
