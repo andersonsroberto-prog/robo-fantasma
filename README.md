@@ -48,6 +48,8 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 
 | Página | O que mostra |
 |---|---|
+| `docs/central.html` | Central: todos os robôs ao vivo, telas, ferramentas, testes e documentos num lugar só |
+| `docs/xrp05.html` | XRP05 Delta: a conta fantasma e o teste da regra |
 | `docs/orbita.html` | Órbita 60: estação espacial 3D com os 60 robôs e o Esquadrão Momento |
 | `docs/predio.html` | Prédio 3D com a Tendência, o Acaso e o radar das 10 moedas |
 | `docs/previsao.html` | Sala de Previsão: o leque de futuros do Kronos em 3D e o placar de acertos |
@@ -81,6 +83,7 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 | `doze.py` | As estratégias de um post: EMA 20/50, Bollinger, IFR de 2, pares, rotação dos 3 melhores, abertura de 30 minutos, grade, formador de mercado e arbitragem |
 | `rotacao_final.py` | Prova final da rotação dos 3 melhores em 2025 e 2026, com o desconto do Bitcoin |
 | `conferidor_dados.py` | Retornos mês a mês da rotação, em `docs/quant.json`, para o conferidor de estratégia do Quant Trading Math |
+| `xrp05.py` | XRP05 Delta, o robô que liderava a mesa do Anderson: conta fantasma ao vivo e teste de 2021 a 2025 |
 | `mercados.py`, `mercados_final.py` | 4 regras em 32 mercados no diário (índices, matérias-primas e moedas, preços do Yahoo) e a prova final da única candidata |
 | `mercados_hora.py`, `cacador_mundo.py`, `ouro_confere.py`, `dukas.py` | Robô do ouro e Caçador em ouro, índices e 22 mercados no gráfico de 1 hora, com o histórico da Dukascopy lido devagar e guardado só no cache |
 | `docs/mundo.html` | Globo em 3D com o resultado de cada regra em cada mercado |
@@ -183,6 +186,13 @@ Crie a chave dentro do modo demo da OKX e guarde em Settings > Secrets and varia
 - Nas 20 moedas antigas, com os preços da Binance, a margem é de +$8 (78% de certeza), e a correção da taxa muda menos de $1. As 80 juntas, com o limite de 5 posições: −$3 em 1.050 operações. O lucro das 20 antigas não se repetiu.
 - Com os 5.000 do plano, o Caçador nas moedas novas desligaria em 21/04/2021 com 2.995, ou, começando em 2025, em 07/11/2025 com 2.878. 2026 não foi usado. Os robôs ao vivo não mudaram.
 - As moedas recém-listadas saíram do plano: entre os cerca de 100 contratos novos que a conta da OKX Austrália mostra, só 2 são criptos.
+
+**02/01/2027**
+
+- **XRP05 Delta** (`xrp05.py`, pedido do Anderson): volta à média no XRP de 1 hora, o robô que liderava a mesa da Órbita com +121,92 em 6 operações. Regra e régua publicadas antes de rodar. **Reprovado.** 3.149 operações de 2021 a 2024 (44,1% de acerto, −0,16% da posição por operação) e 799 em 2025 (41,7%, −0,21%), com prejuízo nos cinco anos. Certeza de lucro menor que 1% nos dois períodos. 5.000 viram 4.210 no tamanho da mesa e 68 com até 1% de risco. Sem custo nenhum também perde (−0,07%). Bitcoin, Ethereum, Solana e Litecoin com a mesma regra: prejuízo nos dois períodos.
+- Conferência com a mesa: com o preço da OKX, de 29/12 às 19h de 01/01, o programa fez 9 operações e 6 acertos, que somam 114,76 em posições de 2.500; a mesa dizia 6, 5 e 121,92. A perda seguinte também apareceu (−38,20; a mesa caiu 39,62). O número de operações não bate, provavelmente porque a mesa descansa entre uma e outra. Com pausa de 2 candles a regra também reprova.
+- Cinco acertos em seis seguidas aparecem em 5% das janelas da própria regra, que no fim perde. Com 60 robôs competindo, alguém sempre mostra isso.
+- XRP05 no ar em conta fantasma desde as 11h de Fortaleza, 90 dias, nos dois tamanhos. Central no ar em `docs/central.html`.
 
 **Próximo passo:** acompanhar os 90 dias ao vivo. A regra não muda no meio do caminho.
 

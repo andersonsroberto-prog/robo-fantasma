@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>XRP05</title>
+<meta name="description" content="O robô XRP05 Delta em conta fantasma e o teste da regra de 2021 a 2025.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="XRP05"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b0b0e">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0e;--pan:#15151b;--lin:#2c2c36;--mut:#a9a9b6;--ac:#ffb02e;--ver:#5cf086;--rui:#ff8f9f}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:12px}body{margin:0;background:var(--bg);color:#fff;font:500 16px/1.5 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+main{max-width:1100px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0}h2{font-size:22px;line-height:1.15;font-weight:800;margin:0 0 4px}p{margin:0}a{color:inherit}.mut{color:var(--mut);font-size:14px}.pos{color:var(--ver)}.neg{color:var(--rui)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}button{font:700 15px Manrope,system-ui,sans-serif;color:#fff;background:none;border:1px solid var(--lin);border-radius:8px;min-height:44px;padding:0 13px;cursor:pointer}button[aria-pressed=true]{background:#fff;color:#0b0b0e;border-color:#fff}
+section{margin-top:38px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:center}.top a{min-height:44px;display:flex;align-items:center;font-weight:700}
+.seg{display:flex;gap:8px;margin:14px 0}.big{font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+svg{display:block;width:100%;height:260px;margin-top:12px}svg text{font:700 13px Manrope,system-ui,sans-serif;fill:var(--mut)}
+table{width:100%;border-collapse:collapse;margin-top:10px}td,th{padding:11px 0;border-top:1px solid var(--lin);text-align:right;font-weight:700}th{font-weight:500;color:var(--mut);font-size:14px}thead th{border:0}td:first-child,th:first-child{text-align:left}tbody th{font-size:15px}
+.op{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 0;border-top:1px solid var(--lin)}.op b{font-weight:800}.op span{color:var(--mut);font-size:14px}.op :nth-child(even){text-align:right}
+ul{margin:10px 0 0;padding-left:20px;display:grid;gap:7px;max-width:68ch}@media(min-width:900px){.du{display:grid;grid-template-columns:1fr 1fr;gap:0 52px}}
+</style></head><body><main>
+<div class="top"><h1>XRP05 Delta</h1><a href="central.html">Central</a></div>
+<div class="seg" role="group" aria-label="Tamanho da posição"><button id="maior" aria-pressed="true">Até 1% de risco</button><button id="dele" aria-pressed="false">Tamanho da mesa</button></div>
+<p class="mut">Conta fantasma, começou com 5.000</p><div class="big" id="sal">–</div><p id="sit" role="status">Lendo o robô…</p>
+<section><h2 id="mt">A regra de 2021 a 2025</h2><p id="mf"></p><svg id="g" role="img" aria-label="Saldo mês a mês no teste"></svg></section>
+<div class="du"><section><h2>O teste em números</h2><table><thead><tr><th></th><th>2021 a 2024</th><th>2025</th></tr></thead><tbody id="tb"></tbody></table></section>
+<section><h2>Operações ao vivo</h2><div id="ops"></div></section></div>
+<section><h2>A regra</h2><ul><li>A cada hora, mede a média e o desvio dos últimos 20 fechamentos do XRP.</li><li>Fechou mais de 1,65 desvio abaixo, compra. Acima, vende. Entra na abertura seguinte.</li><li>Stop a 1,6 ATR, no mínimo 0,30%. Alvo a 1,375 vez o stop.</li><li>Sai também com sinal contrário ou depois de 14 horas.</li><li>Taxa de 0,055% por ordem, mais o financiamento do contrato.</li></ul><p class="mut" style="margin-top:14px">“Tamanho da mesa” usa 0,15% de risco e no máximo 2,5% do saldo por posição. “Até 1% de risco” usa no máximo 1 vez o saldo. Dinheiro fictício, preço da OKX, sem ordem em corretora.</p></section>
+</main><script>
+{
+const $=i=>document.getElementById(i),n=(x,d=0)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−'),hr=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),px=x=>n(x,4);let V,T,q='maior';
+function vivo(){if(!V)return;const c=V.contas[q],s=c.saldo+c.aberto,p=V.pos,velho=Date.now()-V.fechou>3*36e5;$('sal').textContent=n(s,2);$('sal').className='big '+(s>5000.004?'pos':s<4999.996?'neg':'');
+ $('sit').textContent=(velho?`Sem leitura nova desde ${hr(V.fechou)}. `:'')+(p?`${p.lado>0?'Comprado':'Vendido'} a ${px(p.entrada)}, stop em ${px(p.stop)} e alvo em ${px(p.alvo)}.`:V.espera?`Sinal de ${V.espera>0?'compra':'venda'}, entra na próxima abertura.`:'Esperando o XRP se afastar da média.')+` XRP às ${hr(V.fechou)}: ${px(V.preco)}.`;
+ $('ops').innerHTML=(V.n?`<p>${V.n} ${V.n>1?'fechadas':'fechada'}, ${V.ganhas} com lucro.</p>`:`<p>Nenhuma ainda. A conta começou em ${hr(V.inicio)}.</p>`)+[...V.ultimas].reverse().slice(0,15).map(t=>`<div class="op"><b>${t.lado>0?'Compra':'Venda'}</b><b class="${t.r>0?'pos':'neg'}">${t.r>0?'+':''}${n(t.r*100,2)}%</b><span>${px(t.entrada)} → ${px(t.saida)}</span><span>${hr(t.ate)}, ${t.motivo}</span></div>`).join('')}
+function teste(){if(!T)return;const k=1+(q==='maior'),a=T.dele.tudo;$('mf').innerHTML=`<b>5.000 viraram ${n(a['saldo_'+q])}</b> em ${n(a.n)} operações. ${T.passou?'A regra passou.':'A regra não passou: perdeu nos dois períodos.'}`;
+ const e=T.dele.estudo,c=T.dele.conferencia,l=(t,f)=>`<tr><th>${t}</th><td>${f(e)}</td><td>${f(c)}</td></tr>`;
+ $('tb').innerHTML=l('Operações',x=>n(x.n))+l('Acerto',x=>n(x.acerto*100,1)+'%')+l('Média por operação',x=>`<span class="${x.media<0?'neg':'pos'}">${n(x.media,2)}%</span>`)+l('Certeza de lucro',x=>x.certeza<.01?'menos de 1%':n(x.certeza*100)+'%')+l('5.000 viraram',x=>n(x['saldo_'+q]))+l('Maior queda',x=>n(x['queda_'+q]*100)+'%');
+ const s=$('g'),W=s.clientWidth,H=260,m=T.meses,v=[5000,...m.map(x=>x[k])],hi=Math.max(...v),lo=q==='maior'?0:Math.min(...v)-60,X=i=>i/(v.length-1)*W,Y=z=>26+(hi-z)/(hi-lo)*(H-56);if(!W)return;
+ s.innerHTML=`<line x1="0" x2="${W}" y1="${Y(5000)}" y2="${Y(5000)}" stroke="#a9a9b6" stroke-dasharray="4 5"/><path d="M${v.map((z,i)=>X(i).toFixed(1)+' '+Y(z).toFixed(1)).join('L')}" fill="none" stroke="#ff8f9f" stroke-width="2.6" stroke-linejoin="round"/>`+[2021,2022,2023,2024,2025].map((y,i)=>`<text x="${X(i*12)}" y="${H-6}">${y}</text>`).join('')+`<text x="${W}" y="${Y(5000)-6}" text-anchor="end">começo: 5.000</text><text x="${W}" y="${Math.min(Y(v.at(-1))-8,H-30)}" text-anchor="end" style="fill:#fff">${n(v.at(-1))}</text>`}
+const le=f=>fetch(f+'.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}),carrega=()=>le('xrp05').then(d=>{V=d;vivo()}).catch(()=>{if(!V)$('sit').textContent='Ainda sem leitura. O robô roda uma vez por hora.'});
+for(const b of ['maior','dele'])$(b).onclick=()=>{q=b;for(const z of ['maior','dele'])$(z).setAttribute('aria-pressed',z===b);vivo();teste()};
+carrega();setInterval(carrega,3e5);le('xrp05_teste').then(d=>{T=d;teste()});new ResizeObserver(teste).observe($('g'));
+}
+</script></body></html>
